@@ -19,6 +19,7 @@ import { TimeSlotPicker } from "../components/TimeSlotPicker"
 import { joinWaitlistForDay } from "../lib/data/waitlist"
 import { BookingStepIndicator } from "../components/BookingStepIndicator"
 import { formatMenuPrice } from "../lib/format-price"
+import { SfSelect } from "../components/SfSelect"
 
 interface ClientInfo {
   name: string
@@ -467,9 +468,7 @@ export function BookingPage({ initialServiceCatalog, preselectedService = null, 
           {requestKeyUnavailable ? <p role="alert" className="sf-alert mb-4">Online booking needs site storage. Enable it in your browser and reload, or contact the salon.</p> : null}
           {bookingContext && bookingContext.locations.length > 1 ? (
             <label className="sf-field mb-[var(--sf-space-md)] max-w-md">Location
-              <select className="sf-input" value={locationId} onChange={event => { setLocationId(event.target.value); setSelectedTime(null); setAvailableSlots([]) }} required>
-                <option value="">Choose a location</option>{bookingContext.locations.map(item => <option key={item.id} value={item.id}>{item.name} · {item.timezone || "Timezone unavailable"}</option>)}
-              </select>
+              <SfSelect aria-label="Location" placeholder="Choose a location" required value={locationId} onValueChange={value => { setLocationId(value); setSelectedTime(null); setAvailableSlots([]) }} options={bookingContext.locations.map(item => ({ value: item.id, label: `${item.name} · ${item.timezone || "Timezone unavailable"}` }))} />
             </label>
           ) : null}
           {error ? <div role="alert" className="sf-alert mb-4">{error}</div> : null}
