@@ -6,6 +6,9 @@ import { Check } from "lucide-react"
 import { getAppointmentById } from "../lib/data/appointments"
 import { formatMenuPrice } from "../lib/format-price"
 import { formatPhone } from '@/features/lib/phone';
+import { PayDepositButton } from "../components/PayDepositButton"
+
+const STATUS_HEADING: Record<string, string> = { pending: "Booking received", confirmed: "Booking confirmed", in_progress: "Visit in progress", completed: "Visit completed", cancelled: "Booking cancelled", no_show: "Visit missed" }
 
 interface Props {
   params: Promise<{ id: string }>
@@ -43,13 +46,16 @@ export async function BookingConfirmationPage({ params }: Props) {
   const dateLabel = appointmentDate.toLocaleDateString("en-US", { timeZone: zone, weekday: "long", year: "numeric", month: "long", day: "numeric" })
   const timeLabel = appointmentDate.toLocaleTimeString("en-US", { timeZone: zone, hour: "numeric", minute: "2-digit", hour12: true })
 
+  const deposit = appointment.depositAmount || 0
+  const depositDue = deposit > 0 && !appointment.depositPaid && ["pending", "confirmed"].includes(appointment.status) && appointmentDate.getTime() > Date.now()
+
   return (
     <div className="sf-page-pad">
       <div className="sf-container-narrow">
         <div className="sf-carton" data-band="ink" data-selected="true">
           <div className="sf-carton-band"><span className="sf-tick"><Check aria-hidden="true" /></span></div>
           <div className="px-[var(--sf-space-sm)] pb-3 pt-[var(--sf-space-sm)] md:px-[var(--sf-space-md)]">
-            <h1 className="sf-display text-[length:var(--sf-text-3xl)]">Booking received</h1>
+            <h1 className="sf-display text-[length:var(--sf-text-3xl)]">{STATUS_HEADING[appointment.status] || "Booking received"}</h1>
             {client?.email ? <p className="mt-3 text-[length:var(--sf-text-sm)] text-[var(--sf-ink-2)]">Account email: <span className="font-semibold text-[var(--sf-ink)]">{client.email}</span></p> : null}
           </div>
           <dl className="border-t border-[var(--sf-ink)] px-[var(--sf-space-sm)] py-1 md:px-[var(--sf-space-md)]">
@@ -59,6 +65,7 @@ export async function BookingConfirmationPage({ params }: Props) {
             <div className="sf-summary-row"><dt>Time</dt><dd>{timeLabel}</dd></div>
             <div className="sf-summary-row"><dt>Duration</dt><dd>{appointment.duration} min</dd></div>
             <div className="sf-summary-row"><dt>Price</dt><dd>{appointment.services.length ? formatMenuPrice(appointment.services.reduce((sum, item) => sum + item.basePrice, 0)) : "Price unavailable"}</dd></div>
+            {deposit > 0 ? <div className="sf-summary-row"><dt>Deposit</dt><dd>{formatMenuPrice(deposit / 100)} · {appointment.depositPaid ? "Paid" : "Not paid"}</dd></div> : null}
           </dl>
           <div className="grid gap-4 border-t border-[var(--sf-rule)] p-[var(--sf-space-sm)] text-[length:var(--sf-text-sm)] sm:grid-cols-2 md:p-[var(--sf-space-md)]">
             <div>
@@ -74,6 +81,12 @@ export async function BookingConfirmationPage({ params }: Props) {
               {client?.phone ? <p className="text-[var(--sf-ink-2)]">{formatPhone(client.phone)}</p> : null}
             </div>
           </div>
+          {depositDue ? (
+            <div className="grid gap-2 border-t border-[var(--sf-rule)] p-[var(--sf-space-sm)] md:p-[var(--sf-space-md)]">
+              <p className="text-[length:var(--sf-text-sm)] text-[var(--sf-ink-2)]">A {formatMenuPrice(deposit / 100)} deposit holds this time. Pay it now by card, or at the salon.</p>
+              <PayDepositButton appointmentId={appointment.id} accessToken={null} amount={deposit} />
+            </div>
+          ) : null}
           {appointment.clientNotes ? (
             <div className="border-t border-[var(--sf-rule)] p-[var(--sf-space-sm)] md:p-[var(--sf-space-md)]">
               <h2 className="mb-1 text-[length:var(--sf-text-sm)] font-semibold text-[var(--sf-ink-3)]">Your notes</h2>

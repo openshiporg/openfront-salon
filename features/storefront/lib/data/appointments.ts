@@ -42,6 +42,8 @@ export interface Appointment {
   confirmedAt: string | null
   cancelledAt: string | null
   cancellationReason: string | null
+  depositAmount?: number | null
+  depositPaid?: boolean | null
   clientNotes: string | null
   internalNotes: string | null
   client: {
@@ -99,6 +101,8 @@ const APPOINTMENT_SELECTION = gql`
   confirmedAt
   cancelledAt
   cancellationReason
+  depositAmount
+  depositPaid
   clientNotes
   internalNotes
   client {
