@@ -679,6 +679,19 @@ body:has(.storefront) {
   text-decoration: none;
 }
 
+/* A name link is one line of type; a 44px band around it takes the tap. */
+.storefront a.sf-carton-name {
+  position: relative;
+}
+
+.storefront a.sf-carton-name::after {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 2.75rem;
+  transform: translateY(-50%);
+}
+
 .storefront a.sf-carton-name:hover {
   text-decoration: underline;
   text-decoration-thickness: 1px;
