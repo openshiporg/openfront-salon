@@ -69,9 +69,17 @@ function anyPermission(session: Session | undefined, checks: Array<(args: Access
 }
 
 export const rules = {
-  canReadPeople: ({ session }: AccessArgs) => {
+  canReadPeople: async ({ session, context }: AccessArgs & { context?: any }) => {
     if (!session) return false
     if (permissions.canManagePeople({ session }) || session.data.role?.canSeeOtherPeople) return true
+    // Whoever runs the client book or the appointment book reads the people in it: clients and stylists.
+    // Other staff and admin accounts stay hidden. Without this the front desk sees every booking as an
+    // unnamed walk-in with no stylist.
+    if (context && anyPermission(session, [permissions.canManageClients, permissions.canManageAppointments])) {
+      const stylists = await context.sudo().db.Stylist.findMany({ take: 1000 })
+      const stylistUserIds = stylists.map((stylist: any) => stylist.userId).filter(Boolean)
+      return { OR: [{ id: { equals: session.itemId } }, { NOT: [{ clientProfile: null }] }, { id: { in: stylistUserIds } }] }
+    }
     return { id: { equals: session.itemId } }
   },
   canUpdatePeople: ({ session }: AccessArgs) => {
