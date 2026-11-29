@@ -3,7 +3,7 @@ import { ArrowUpRight, Search } from 'lucide-react';
 import { appointmentContact } from '../../lib/appointmentContact';
 import { getCheckoutWorkflow } from '../actions/checkout';
 import { getDeskCard } from '../actions/deskCard';
-import { CheckoutWorkflowCard } from './CheckoutQueuePage';
+import { canOpenAppointments, CheckoutWorkflowCard } from './CheckoutQueuePage';
 import { RetryCheckoutWorkflowButton } from './RetryCheckoutWorkflowButton';
 import { appointmentLabel, appointmentTone, ErrorState, inputClass, PageHeader, pillClass, PillLink, PlatformPage, TitleStatus, Track, trackClass } from '../../components/salon-ui';
 
@@ -34,13 +34,14 @@ export async function CheckoutWorkflowPage({ params, searchParams }: PageProps) 
   const paid = appointment.transaction?.status === 'completed' || appointment.payment?.status === 'completed';
   const closed = !paid && ['cancelled', 'no_show'].includes(appointment.status || '');
   const deskCard = paid || closed ? null : await getDeskCard(appointment.id);
+  const canBook = await canOpenAppointments();
 
   return (
     <PlatformPage breadcrumbs={[{ type: 'link', label: 'Checkout', href: '/platform/checkout' }, { type: 'page', label: clientName }]}>
       <PageHeader
         title={clientName}
         status={<TitleStatus tone={paid ? 'emerald' : appointmentTone[appointment.status || ''] || 'blue'}>{paid ? 'Paid' : appointmentLabel[appointment.status || ''] || 'Checkout'}</TitleStatus>}
-        actions={<Track><PillLink href={`/dashboard/platform/appointments/${appointment.id}`}>Appointment<ArrowUpRight /></PillLink></Track>}
+        actions={canBook ? <Track><PillLink href={`/dashboard/platform/appointments/${appointment.id}`}>Appointment<ArrowUpRight /></PillLink></Track> : undefined}
       />
       {closed ? (
         <p className="text-sm text-muted-foreground">This appointment is {appointmentLabel[appointment.status || ''] ? appointmentLabel[appointment.status || ''].toLowerCase() : 'closed'}, so there is nothing to check out.</p>
@@ -51,7 +52,7 @@ export async function CheckoutWorkflowPage({ params, searchParams }: PageProps) 
           <div className={trackClass}><button type="submit" className={pillClass('raised')}>Search stock</button></div>
         </form>
       )}
-      {closed ? null : <CheckoutWorkflowCard appointment={appointment} retailPage={retailPage} retailSearch={retailSearch} showClient={false} deskCard={deskCard} />}
+      {closed ? null : <CheckoutWorkflowCard appointment={appointment} retailPage={retailPage} retailSearch={retailSearch} showClient={false} deskCard={deskCard} canOpenAppointment={canBook} />}
     </PlatformPage>
   );
 }

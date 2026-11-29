@@ -4,6 +4,7 @@ import { ArrowUpRight, CalendarCheck, CalendarPlus, PackageCheck, ReceiptText } 
 import { cn } from '@/lib/utils';
 import { stackBodyClass, stackCellClass, stackHeadClass, stackRowClass, stackTableClass, stackThClass, stackWrapClass } from '../../appointments/lib/stackTable';
 import { appointmentContact } from '../../lib/appointmentContact';
+import { getPlatformActor } from '../../lib/getPlatformActor';
 import { RetryCheckoutQueueButton } from './RetryCheckoutQueueButton';
 import { CheckoutActionForm } from './CheckoutActionForm';
 import { CheckoutLocalStock } from './CheckoutLocalStock';
@@ -43,6 +44,7 @@ function zonedTime(value: string | null | undefined, timezone?: string | null) {
 
 export async function CheckoutQueuePage() {
   const queue = await getCheckoutQueue();
+  const canBook = await canOpenAppointments();
   const appointments = queue.status === 'available' ? queue.data.appointments : [];
   const inChair = appointments.filter((appointment) => appointment.status === 'in_progress');
   const upcoming = appointments.filter((appointment) => appointment.status !== 'in_progress');
@@ -53,7 +55,7 @@ export async function CheckoutQueuePage() {
         icon={ReceiptText}
         title="Checkout"
         status={queue.status === 'available' ? <TitleStatus tone={inChair.length ? 'blue' : appointments.length ? 'amber' : 'emerald'}>{inChair.length ? `${inChair.length} in chair` : appointments.length ? `${appointments.length} booked today` : 'Queue clear'}</TitleStatus> : null}
-        actions={<Track><PillLink href="/dashboard/platform/appointments" variant="quiet"><CalendarCheck />Today&apos;s book</PillLink><PillLink href="/dashboard/platform/appointments/new"><CalendarPlus />Walk-in</PillLink></Track>}
+        actions={canBook ? <Track><PillLink href="/dashboard/platform/appointments" variant="quiet"><CalendarCheck />Today&apos;s book</PillLink><PillLink href="/dashboard/platform/appointments/new"><CalendarPlus />Walk-in</PillLink></Track> : undefined}
       />
 
       {queue.status === 'unavailable' ? (
@@ -67,20 +69,20 @@ export async function CheckoutQueuePage() {
         <EmptyState
           icon={CalendarCheck}
           title="No one to ring up today"
-          action={<Track><PillLink href="/dashboard/platform/appointments?status=confirmed" variant="quiet">Confirmed appointments</PillLink><PillLink href="/dashboard/platform/appointments/new" variant="primary"><CalendarPlus />Book a walk-in</PillLink></Track>}
+          action={canBook ? <Track><PillLink href="/dashboard/platform/appointments?status=confirmed" variant="quiet">Confirmed appointments</PillLink><PillLink href="/dashboard/platform/appointments/new" variant="primary"><CalendarPlus />Book a walk-in</PillLink></Track> : undefined}
         />
       ) : (
         <>
           {inChair.length ? (
             <section aria-labelledby="checkout-in-chair" className="grid gap-3">
               <h2 id="checkout-in-chair" className="flex items-center gap-2 text-sm font-semibold"><StatusDot tone="blue" />In the chair</h2>
-              {inChair.map((appointment) => <CheckoutWorkflowCard key={appointment.id} appointment={appointment} />)}
+              {inChair.map((appointment) => <CheckoutWorkflowCard key={appointment.id} appointment={appointment} canOpenAppointment={canBook} />)}
             </section>
           ) : null}
           {upcoming.length ? (
             <section aria-labelledby="checkout-later" className="grid gap-3">
               <h2 id="checkout-later" className="text-sm font-semibold">{inChair.length ? 'Later today' : 'Booked today'}</h2>
-              <QueueTable appointments={upcoming} />
+              <QueueTable appointments={upcoming} canOpenAppointment={canBook} />
             </section>
           ) : null}
         </>
@@ -89,7 +91,14 @@ export async function CheckoutQueuePage() {
   );
 }
 
-function QueueTable({ appointments }: { appointments: CheckoutAppointment[] }) {
+/** The appointment book is for whoever runs it; payments-only roles (an accountant) ring up from here and get no links into it. */
+export async function canOpenAppointments() {
+  const actor = await getPlatformActor();
+  const role = actor.success ? actor.data?.authenticatedItem?.role : null;
+  return role?.canManageSalon === true || role?.canManageAppointments === true;
+}
+
+function QueueTable({ appointments, canOpenAppointment }: { appointments: CheckoutAppointment[]; canOpenAppointment: boolean }) {
   return (
     <div className={stackWrapClass}>
       <table className={stackTableClass} aria-label="Booked today">
@@ -109,7 +118,7 @@ function QueueTable({ appointments }: { appointments: CheckoutAppointment[] }) {
             return (
               <tr key={appointment.id} className={cn(stackRowClass, 'grid-cols-[4.75rem_minmax(0,1fr)_auto]')}>
                 <td className={cn(stackCellClass, 'row-span-2 whitespace-nowrap font-semibold tabular-nums lg:w-24')}>{clockTime(appointment.startTime, appointment.location?.timezone)}</td>
-                <td className={cn(stackCellClass, 'font-semibold')}><Link href={`/dashboard/platform/appointments/${appointment.id}`} className="block truncate underline-offset-4 hover:underline">{appointmentContact(appointment).name}</Link></td>
+                <td className={cn(stackCellClass, 'font-semibold')}>{canOpenAppointment ? <Link href={`/dashboard/platform/appointments/${appointment.id}`} className="block truncate underline-offset-4 hover:underline">{appointmentContact(appointment).name}</Link> : <span className="block truncate">{appointmentContact(appointment).name}</span>}</td>
                 <td className={cn(stackCellClass, 'col-start-2 row-start-2 truncate text-muted-foreground lg:max-w-64 lg:text-foreground')}>{services}<span className="lg:hidden"> · {appointment.stylist?.user?.name || 'Unassigned'}</span></td>
                 <td className={cn(stackCellClass, 'hidden whitespace-nowrap lg:table-cell')}>{appointment.stylist?.user?.name || 'Unassigned'}</td>
                 <td className={cn(stackCellClass, 'hidden lg:table-cell')}>{paid ? <StatusCell tone="emerald">Paid</StatusCell> : <StatusCell tone={appointmentTone[status] || 'zinc'}>{appointmentLabel[status] || labelize(status) || 'Appointment'}</StatusCell>}</td>
@@ -157,7 +166,7 @@ function PaidTicket({ appointment }: { appointment: CheckoutAppointment }) {
 }
 
 /** One salon ticket: services and staff on the left, payment capture on the right. */
-export function CheckoutWorkflowCard({ appointment, retailPage, retailSearch = '', showClient = true, deskCard }: { appointment: CheckoutAppointment; retailPage?: number; retailSearch?: string; showClient?: boolean; deskCard?: DeskCardState | null }) {
+export function CheckoutWorkflowCard({ appointment, retailPage, retailSearch = '', showClient = true, deskCard, canOpenAppointment = true }: { canOpenAppointment?: boolean; appointment: CheckoutAppointment; retailPage?: number; retailSearch?: string; showClient?: boolean; deskCard?: DeskCardState | null }) {
   const totals = calculateCheckoutTotals(appointment);
   const clientName = appointmentContact(appointment).name;
   const stylistName = appointment.stylist?.user?.name || 'Unassigned';
@@ -207,9 +216,9 @@ export function CheckoutWorkflowCard({ appointment, retailPage, retailSearch = '
           </dl>
           </>}
         </div>
-        <div className="mt-4">
+        {canOpenAppointment ? <div className="mt-4">
           <Track><PillLink href={`/dashboard/platform/appointments/${appointment.id}`} size="sm" variant="quiet">Open appointment<ArrowUpRight /></PillLink></Track>
-        </div>
+        </div> : null}
       </div>
 
       <aside className="min-w-0 border-t bg-muted/20 p-4 md:p-5 lg:border-l lg:border-t-0">
