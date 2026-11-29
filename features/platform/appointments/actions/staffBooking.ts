@@ -20,7 +20,7 @@ export async function getStaffBookingData(): Promise<StaffBookingData | null> {
   }>(`
     query StaffBookingData {
       services(where: { status: { equals: active } }, orderBy: { name: asc }, take: 200) { id name baseDuration price category { name } }
-      clients(orderBy: { updatedAt: desc }, take: 500) { id guestName guestEmail guestPhone user { id name email phone } }
+      clients(where: { archived: { equals: false } }, orderBy: { updatedAt: desc }, take: 500) { id guestName guestEmail guestPhone user { id name email phone } }
       locations(where: { isActive: { equals: true } }, take: 50) { id name timezone }
     }
   `);

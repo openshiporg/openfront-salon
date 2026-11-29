@@ -46,6 +46,7 @@ export async function ClientProfilePage({ params }: { params: Promise<{ id: stri
         title={name}
         meta={<>
           <span>{client.user ? 'Account' : 'Guest'}</span>
+          {client.archived ? <span>Archived</span> : null}
           {phone ? <a href={phoneHref(phone) || undefined} className="tabular-nums text-foreground underline-offset-4 hover:underline">{formatPhone(phone)}</a> : null}
           {email ? <span className="min-w-0 break-all">{email}</span> : null}
         </>}

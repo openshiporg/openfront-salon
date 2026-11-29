@@ -30,7 +30,7 @@ import { publishConsultationTemplateVersion, reviewConsultation, submitConsultat
 import { clientPortal } from "../extendGraphqlSchema/clientPortal";
 import { publicStorefrontSettings } from "../extendGraphqlSchema/publicStorefrontSettings";
 import { upsertSalonStoreSettings } from "./storeSettings";
-import { salonManagementWorkspace, saveSalonRecord } from "./managementWorkflows";
+import { salonManagementWorkspace, saveSalonRecord, setClientArchived } from "./managementWorkflows";
 import { salonLocationStock } from "../extendGraphqlSchema/salonLocationStock";
 import { giftCardBalance, storefrontBenefits } from "../extendGraphqlSchema/storefrontBenefits";
 
@@ -102,5 +102,6 @@ export const extendGraphqlSchema = graphql.extend((base) => ({
     cancelDeskCardPayment,
     upsertSalonStoreSettings,
     saveSalonRecord,
+    setClientArchived,
   },
 }));

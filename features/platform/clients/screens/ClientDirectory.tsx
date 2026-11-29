@@ -3,10 +3,10 @@
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowUpRight, CalendarPlus, Pencil, Plus, Search, X } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowUpRight, CalendarPlus, Pencil, Plus, Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { fieldLabelClass, inputClass, pillClass, trackClass } from '../../components/pill';
-import { saveSalonRecordFromWorkspace } from '../../workspaces/actions/workspaces';
+import { saveSalonRecordFromWorkspace, setClientArchivedFromWorkspace } from '../../workspaces/actions/workspaces';
 import { stackBodyClass, stackCellClass, stackHeadClass, stackRowClass, stackTableClass, stackThClass, stackWrapClass } from '../../appointments/lib/stackTable';
 import { formatPhone, phoneHref } from '@/features/lib/phone';
 
@@ -17,6 +17,7 @@ export type DirectoryRow = {
   phone: string;
   account: boolean;
   homeLocationId: string;
+  archived: boolean;
   visits: number | null;
   lastVisit: string | null;
   next: { id: string; label: string } | null;
@@ -25,17 +26,21 @@ export type DirectoryRow = {
 const digits = (value: string) => value.replace(/\D/g, '');
 
 /** Search, table and add/edit for the client book. Filtering runs over the loaded list. */
-export function ClientDirectory({ rows, visitsKnown, locations }: { rows: DirectoryRow[]; visitsKnown: boolean; locations: Array<{ id: string; name: string }> }) {
+export function ClientDirectory({ rows, visitsKnown, locations, canArchive = false }: { rows: DirectoryRow[]; visitsKnown: boolean; locations: Array<{ id: string; name: string }>; canArchive?: boolean }) {
   const [query, setQuery] = useState('');
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const needle = query.trim().toLowerCase();
   const needleDigits = digits(query);
-  const filtered = useMemo(() => (!needle ? rows : rows.filter((row) =>
+  const [showArchived, setShowArchived] = useState(false);
+  const archivedCount = useMemo(() => rows.filter((row) => row.archived).length, [rows]);
+  // Archived clients stay out of the book unless asked for.
+  const visible = useMemo(() => (showArchived ? rows : rows.filter((row) => !row.archived)), [rows, showArchived]);
+  const filtered = useMemo(() => (!needle ? visible : visible.filter((row) =>
     row.name.toLowerCase().includes(needle)
     || row.email.toLowerCase().includes(needle)
     || (needleDigits.length >= 3 && digits(row.phone).includes(needleDigits))
-  )), [rows, needle, needleDigits]);
+  )), [visible, needle, needleDigits]);
 
   return (
     <div className="grid min-w-0 gap-3">
@@ -46,6 +51,11 @@ export function ClientDirectory({ rows, visitsKnown, locations }: { rows: Direct
           <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find a client by name, phone or email" className={cn(inputClass, 'pl-8')} />
         </label>
         <div className={trackClass}>
+          {archivedCount > 0 ? (
+            <button type="button" aria-pressed={showArchived} onClick={() => { setShowArchived((value) => !value); setEditing(null); }} className={pillClass(showArchived ? 'raised' : 'quiet')}>
+              <Archive />{showArchived ? 'Hide archived' : 'Show archived'}<span className="tabular-nums text-muted-foreground">{archivedCount}</span>
+            </button>
+          ) : null}
           <button type="button" aria-expanded={adding} onClick={() => { setAdding((value) => !value); setEditing(null); }} className={pillClass(adding ? 'quiet' : 'primary')}>
             {adding ? <X /> : <Plus />}{adding ? 'Close' : 'Add client'}
           </button>
@@ -60,11 +70,12 @@ export function ClientDirectory({ rows, visitsKnown, locations }: { rows: Direct
       ) : null}
 
       <p className="text-xs tabular-nums text-muted-foreground" aria-live="polite">
-        {needle ? `${filtered.length} of ${rows.length} ${rows.length === 1 ? 'client' : 'clients'}` : `${rows.length} ${rows.length === 1 ? 'client' : 'clients'}${rows.length >= 100 ? ', newest 100 shown' : ''}`}
+        {needle ? `${filtered.length} of ${visible.length} ${visible.length === 1 ? 'client' : 'clients'}` : `${visible.length} ${visible.length === 1 ? 'client' : 'clients'}${rows.length >= 100 ? ', newest 100 shown' : ''}`}
+        {archivedCount > 0 && !showArchived ? `, ${archivedCount} archived hidden` : null}
         {visitsKnown ? null : ' · visit history unavailable'}
       </p>
 
-      {rows.length === 0 ? (
+      {visible.length === 0 ? (
         <Empty>No clients yet{adding ? null : <button type="button" onClick={() => setAdding(true)} className={pillClass('raised', 'sm')}><Plus />Add client</button>}</Empty>
       ) : filtered.length === 0 ? (
         <Empty>No clients match “{query.trim()}”<button type="button" onClick={() => setQuery('')} className={pillClass('quiet', 'sm')}>Clear search</button><Link href={`/dashboard/platform/appointments/new?${/[a-z]/i.test(query) ? 'name' : 'phone'}=${encodeURIComponent(query.trim())}`} className={pillClass('raised', 'sm')}><CalendarPlus />Book as new client</Link></Empty>
@@ -90,7 +101,7 @@ export function ClientDirectory({ rows, visitsKnown, locations }: { rows: Direct
                     <tr className={cn(stackRowClass, 'grid-cols-[minmax(0,1fr)_auto]')}>
                       <td className={cn(stackCellClass, 'lg:min-w-44')}>
                         <Link href={profile} className="block truncate font-semibold underline-offset-4 hover:underline">{row.name}</Link>
-                        <span className="text-xs text-muted-foreground">{row.account ? 'Account' : 'Guest'}</span>
+                        <span className="text-xs text-muted-foreground">{row.account ? 'Account' : 'Guest'}{row.archived ? ', archived' : ''}</span>
                       </td>
                       <td className={cn(stackCellClass, 'col-start-1 text-sm')}>
                         {row.phone ? <a href={phoneHref(row.phone) || undefined} className="block truncate tabular-nums underline-offset-4 hover:underline">{formatPhone(row.phone)}</a> : null}
@@ -108,7 +119,7 @@ export function ClientDirectory({ rows, visitsKnown, locations }: { rows: Direct
                       <td className={cn(stackCellClass, 'col-span-2 lg:w-px')}>
                         <div className={cn(trackClass, 'flex-nowrap lg:justify-end')}>
                           <Link href={profile} className={pillClass('quiet', 'sm')}>Profile<ArrowUpRight /></Link>
-                          <Link href={`/dashboard/platform/appointments/new?client=${row.id}`} className={pillClass('quiet', 'sm')}><CalendarPlus />Book</Link>
+                          {row.archived ? null : <Link href={`/dashboard/platform/appointments/new?client=${row.id}`} className={pillClass('quiet', 'sm')}><CalendarPlus />Book</Link>}
                           <button type="button" aria-expanded={isEditing} onClick={() => { setEditing(isEditing ? null : row.id); setAdding(false); }} className={pillClass(isEditing ? 'quiet' : 'raised', 'sm')}>{isEditing ? <X /> : <Pencil />}{isEditing ? 'Close' : 'Edit'}</button>
                         </div>
                       </td>
@@ -116,7 +127,7 @@ export function ClientDirectory({ rows, visitsKnown, locations }: { rows: Direct
                     {isEditing ? (
                       <tr className="block bg-muted/20 lg:table-row">
                         <td colSpan={6} className="block border-b p-4 lg:table-cell">
-                          <ClientRecordForm record={row} locations={locations} onDone={() => setEditing(null)} />
+                          <ClientRecordForm record={row} locations={locations} canArchive={canArchive} onDone={() => setEditing(null)} />
                         </td>
                       </tr>
                     ) : null}
@@ -141,7 +152,7 @@ function newOperationKey() {
 }
 
 /** Create or edit a client's contact record through the shared salon record workflow. */
-function ClientRecordForm({ record, locations, onDone }: { record?: DirectoryRow; locations: Array<{ id: string; name: string }>; onDone: () => void }) {
+function ClientRecordForm({ record, locations, canArchive = false, onDone }: { record?: DirectoryRow; locations: Array<{ id: string; name: string }>; canArchive?: boolean; onDone: () => void }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
@@ -161,6 +172,22 @@ function ClientRecordForm({ record, locations, onDone }: { record?: DirectoryRow
       else setVersion((value) => value + 1);
     } catch {
       setMessage({ ok: false, text: 'Couldn’t save. Try again.' });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function toggleArchived() {
+    if (!record) return;
+    setBusy(true);
+    setMessage(null);
+    try {
+      const result = await setClientArchivedFromWorkspace(record.id, !record.archived);
+      if (!result.success) { setMessage({ ok: false, text: result.error || 'The client could not be updated.' }); return; }
+      router.refresh();
+      onDone();
+    } catch {
+      setMessage({ ok: false, text: 'Could not save. Try again.' });
     } finally {
       setBusy(false);
     }
@@ -188,6 +215,11 @@ function ClientRecordForm({ record, locations, onDone }: { record?: DirectoryRow
           <button type="button" onClick={onDone} disabled={busy} className={pillClass('quiet')}>Cancel</button>
           <button type="submit" disabled={busy} className={pillClass('primary')}>{busy ? 'Saving…' : record ? 'Save changes' : 'Create client'}</button>
         </div>
+        {record && canArchive ? (
+          <button type="button" disabled={busy} onClick={() => void toggleArchived()} title={record.archived ? 'Put this client back in the client book' : 'Hide this client from the client book and pickers. Visits, sales and payments are kept.'} className={pillClass('quiet')}>
+            {record.archived ? <ArchiveRestore /> : <Archive />}{record.archived ? 'Restore client' : 'Archive client'}
+          </button>
+        ) : null}
         {message ? <p role={message.ok ? 'status' : 'alert'} className={cn('text-sm', message.ok ? 'text-emerald-700 dark:text-emerald-400' : 'text-destructive')}>{message.text}</p> : null}
       </div>
     </form>

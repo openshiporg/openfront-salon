@@ -14,7 +14,7 @@ export async function getLoyalty() {
       loyaltyPrograms(orderBy: { createdAt: asc }, take: 10) { id name pointsPerDollar redemptionRate tiers isActive }
       clientPointsList: clientPointsRecords(orderBy: { points: desc }, take: 200) { id points tier updatedAt transactions client { id name email } }
       referrals(orderBy: { createdAt: desc }, take: 200) { id status rewardAmount rewardType completedAt createdAt referrer { name email } referred { name email } }
-      clients(where: { user: { email: { not: { equals: "" } } } }, orderBy: { updatedAt: desc }, take: 500) { user { id name email } }
+      clients(where: { archived: { equals: false }, user: { email: { not: { equals: "" } } } }, orderBy: { updatedAt: desc }, take: 500) { user { id name email } }
     }
   `);
   if (!response.success) return null;

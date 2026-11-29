@@ -1548,6 +1548,7 @@ type Client {
   lifetimeSpend: String
   photoConsent: Boolean
   marketingConsent: Boolean
+  archived: Boolean
   appointments(where: AppointmentWhereInput! = {}, orderBy: [AppointmentOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: AppointmentWhereUniqueInput): [Appointment!]
   appointmentsCount(where: AppointmentWhereInput! = {}): Int
   colorFormulas(where: ColorFormulaWhereInput! = {}, orderBy: [ColorFormulaOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: ColorFormulaWhereUniqueInput): [ColorFormula!]
@@ -1602,6 +1603,7 @@ input ClientWhereInput {
   lifetimeValue: IntNullableFilter
   photoConsent: BooleanFilter
   marketingConsent: BooleanFilter
+  archived: BooleanFilter
   appointments: AppointmentManyRelationFilter
   colorFormulas: ColorFormulaManyRelationFilter
   reviews: ReviewManyRelationFilter
@@ -1642,6 +1644,7 @@ input ClientOrderByInput {
   lifetimeValue: OrderDirection
   photoConsent: OrderDirection
   marketingConsent: OrderDirection
+  archived: OrderDirection
   createdAt: OrderDirection
   updatedAt: OrderDirection
 }
@@ -1667,6 +1670,7 @@ input ClientUpdateInput {
   lifetimeValue: Int
   photoConsent: Boolean
   marketingConsent: Boolean
+  archived: Boolean
   appointments: AppointmentRelateToManyForUpdateInput
   colorFormulas: ColorFormulaRelateToManyForUpdateInput
   reviews: ReviewRelateToManyForUpdateInput
@@ -1712,6 +1716,7 @@ input ClientCreateInput {
   lifetimeValue: Int
   photoConsent: Boolean
   marketingConsent: Boolean
+  archived: Boolean
   appointments: AppointmentRelateToManyForCreateInput
   colorFormulas: ColorFormulaRelateToManyForCreateInput
   reviews: ReviewRelateToManyForCreateInput
@@ -7582,6 +7587,7 @@ type Mutation {
   cancelDeskCardPayment(sessionId: ID!): DeskCardPaymentResult
   upsertSalonStoreSettings(name: String!, description: String, tagline: String, themeHue: Int!, primaryLocationId: ID!, logoIcon: String, logoColor: String): SalonStoreSettingsMutationResult!
   saveSalonRecord(kind: String!, id: ID, input: JSON!, idempotencyKey: String!): SalonManagementResult
+  setClientArchived(clientId: ID!, archived: Boolean!): SalonManagementResult
 }
 
 type BookAppointmentResult {

@@ -5,6 +5,7 @@ import { keystoneClient } from '@/features/dashboard/lib/keystoneClient';
 
 export interface ClientProfile {
   id: string;
+  archived?: boolean | null;
   displayName?: string | null;
   guestEmail?: string | null;
   guestPhone?: string | null;
@@ -36,7 +37,7 @@ export async function getClientProfile(id: string): Promise<{ client: ClientProf
   const response = await keystoneClient<{ client: ClientProfile | null; stylists: Array<{ id: string; user?: { name?: string | null } | null }> }>(`
     query ClientProfile($id: ID!) {
       client(where: { id: $id }) {
-        id displayName guestEmail guestPhone totalVisits lifetimeValue firstVisit lastVisit marketingConsent
+        id archived displayName guestEmail guestPhone totalVisits lifetimeValue firstVisit lastVisit marketingConsent
         user { name email phone }
         preferredStylist { id user { name } }
         homeLocation { name }

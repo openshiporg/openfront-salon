@@ -20,7 +20,7 @@ export async function getBenefits() {
       clientMemberships(orderBy: { startDate: desc }, take: 200) { id status startDate nextBillingDate pausedUntil providerSubscriptionId client { id name email } membership { name } }
       clientPackages(orderBy: { purchasedAt: desc }, take: 200) { id status purchasedAt expiresAt totalValue usedValue client { id name email } package { name } }
       services(where: { status: { equals: active } }, orderBy: { name: asc }, take: 200) { id name }
-      clients(where: { user: { email: { not: { equals: "" } } } }, orderBy: { updatedAt: desc }, take: 500) { user { id name email } }
+      clients(where: { archived: { equals: false }, user: { email: { not: { equals: "" } } } }, orderBy: { updatedAt: desc }, take: 500) { user { id name email } }
     }
   `);
   if (!response.success) return null;

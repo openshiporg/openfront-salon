@@ -16,7 +16,7 @@ export interface SalonManagementRecord {
   cost?: number | null; reorderPoint?: number | null; description?: string | null; category?: string | { id: string; name?: string | null } | null;
   baseDuration?: number | null; tier?: string | null; role?: string | null; baseCommissionRate?: number | null; commissionRate?: number | null;
   displayOrder?: number | null; sortOrder?: number | null; isVisible?: boolean | null; timezone?: string | null;
-  guestName?: string | null; guestEmail?: string | null; guestPhone?: string | null;
+  guestName?: string | null; guestEmail?: string | null; guestPhone?: string | null; archived?: boolean | null;
   hours?: Record<string, { open?: string | null; close?: string | null; closed?: boolean }> | null;
   user?: { id?: string; name?: string | null; email?: string | null; phone?: string | null } | null;
   homeLocation?: { id: string } | null; location?: { id: string; name?: string | null } | null;
@@ -27,6 +27,7 @@ export interface SalonManagementData {
   records: SalonManagementRecord[]; locations: SalonManagementOption[]; services: SalonManagementOption[];
   resources: SalonManagementOption[]; stylists: SalonManagementOption[]; categories: SalonManagementOption[];
   canManageCompensation: boolean;
+  canArchiveClients?: boolean;
 }
 
 const workspaceSections = ['clients', 'catalog', 'benefits', 'inventory', 'engagement', 'administration', 'reports', 'integrations'] as const;
@@ -184,4 +185,18 @@ export async function transitionWaitlistFromWorkspace(formData: FormData): Promi
   `, { waitlistEntryId, action, reason: reason || null });
   if (!response.success || !response.data.transitionWaitlistEntry.success) throw new Error(response.success ? response.data.transitionWaitlistEntry.error || 'Waitlist action failed' : response.error);
   revalidatePath('/dashboard/platform/engagement');
+}
+
+/** Archive or restore a client from the Clients editor. The server allows owner and manager roles only. */
+export async function setClientArchivedFromWorkspace(clientId: string, archived: boolean): Promise<{ success: boolean; error?: string }> {
+  if (!clientId || typeof clientId !== 'string' || typeof archived !== 'boolean') return { success: false, error: 'Unsupported client action.' };
+  const response = await keystoneClient<{ setClientArchived: { success: boolean; error?: string | null } }>(`
+    mutation SetClientArchived($clientId: ID!, $archived: Boolean!) {
+      setClientArchived(clientId: $clientId, archived: $archived) { success error }
+    }
+  `, { clientId, archived });
+  if (!response.success) return { success: false, error: 'The client could not be updated. Check your access and try again.' };
+  if (!response.data.setClientArchived.success) return { success: false, error: response.data.setClientArchived.error || 'The client could not be updated.' };
+  for (const path of ['/dashboard/platform/clients', '/dashboard/platform/engagement', '/dashboard/platform/appointments/new']) revalidatePath(path);
+  return { success: true };
 }

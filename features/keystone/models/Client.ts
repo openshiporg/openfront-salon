@@ -208,6 +208,21 @@ export const Client = list({
       },
     }),
 
+    // Archive: set only by the owner/manager archive workflow (sudo); never deleted.
+    archived: checkbox({
+      defaultValue: false,
+      access: {
+        read: ({ session }) => permissions.canManageClients({ session }) || permissions.canManageAppointments({ session }),
+        create: () => false,
+        update: () => false,
+      },
+      ui: {
+        description: "Archived clients are hidden from the client book and client pickers. Their visits, sales and payments are kept.",
+        createView: { fieldMode: "hidden" },
+        itemView: { fieldMode: "read" },
+      },
+    }),
+
     // Relationships
     appointments: relationship({
       ref: "Appointment.client",

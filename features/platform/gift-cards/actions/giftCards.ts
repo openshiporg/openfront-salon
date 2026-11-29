@@ -34,7 +34,7 @@ export async function getGiftCards(status: string, search: string) {
       expired: giftCardsCount(where: { expiresAt: { lte: $now } })
       all: giftCardsCount
       balances: giftCards(where: { isActive: { equals: true }, OR: [{ expiresAt: null }, { expiresAt: { gt: $now } }] }, take: 5000) { currentBalance }
-      clients(where: { user: { email: { not: { equals: "" } } } }, orderBy: { updatedAt: desc }, take: 500) { user { name email } }
+      clients(where: { archived: { equals: false }, user: { email: { not: { equals: "" } } } }, orderBy: { updatedAt: desc }, take: 500) { user { name email } }
     }
   `, { where, now });
   if (!response.success) return null;

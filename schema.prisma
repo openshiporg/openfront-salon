@@ -243,6 +243,7 @@ model Client {
   lifetimeValue                Int?                @default(0)
   photoConsent                 Boolean             @default(false)
   marketingConsent             Boolean             @default(false)
+  archived                     Boolean             @default(false)
   appointments                 Appointment[]       @relation("Appointment_client")
   colorFormulas                ColorFormula[]      @relation("ColorFormula_client")
   reviews                      Review[]            @relation("Review_client")

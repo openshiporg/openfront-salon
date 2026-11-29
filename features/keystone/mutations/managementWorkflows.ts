@@ -221,7 +221,7 @@ export const salonManagementWorkspace = graphql.field({ type: graphql.JSON, args
   const query = context.sudo().query as any;
   const canManageCompensation = permissions.canManageCommissions({ session: context.session as any });
   const selections: Record<Kind, string> = {
-    client: "id guestName guestEmail guestPhone user { name email phone } homeLocation { id }",
+    client: "id archived guestName guestEmail guestPhone user { name email phone } homeLocation { id }",
     staff: `id tier role status isActive bio photo { id imagePath image { url } } user { name email phone } locations { id } specializations { id }${canManageCompensation ? " baseCommissionRate commissionRate" : ""}`,
     location: "id name address city state zipCode phone email timezone hours isActive",
     resource: "id name type capacity isActive location { id }",
@@ -231,5 +231,16 @@ export const salonManagementWorkspace = graphql.field({ type: graphql.JSON, args
   };
   return { records: await query[definition.list].findMany({ take: 100, orderBy: { createdAt: "desc" }, query: selections[kind as Kind] }),
     canManageCompensation,
+    canArchiveClients: permissions.canManageSalon({ session: context.session as any }),
     locations: await query.Location.findMany({ take: 100, query: "id name isActive" }), services: await query.Service.findMany({ take: 100, query: "id name status" }), resources: await query.SalonResource.findMany({ take: 100, query: "id name isActive" }), stylists: await query.Stylist.findMany({ take: 100, query: "id status isActive user { name }" }), categories: await query.ServiceCategory.findMany({ take: 100, query: "id name isVisible" }) };
+} });
+
+/** Archive or restore a client. Owner and manager roles only; visits, sales and payments are never touched. */
+export const setClientArchived = graphql.field({ type: result, args: { clientId: graphql.arg({ type: graphql.nonNull(graphql.ID) }), archived: graphql.arg({ type: graphql.nonNull(graphql.Boolean) }) }, async resolve(_source, args, context: Context) {
+  if (!permissions.canManageSalon({ session: context.session as any })) return { ...denied, error: "Only an owner or manager can archive or restore a client" };
+  const query = context.sudo().query as any;
+  const client = await query.Client.findOne({ where: { id: String(args.clientId) }, query: "id" });
+  if (!client) return { ...denied, error: "Client not found" };
+  await query.Client.updateOne({ where: { id: client.id }, data: { archived: args.archived }, query: "id" });
+  return { success: true, recordId: client.id as string, error: null };
 } });

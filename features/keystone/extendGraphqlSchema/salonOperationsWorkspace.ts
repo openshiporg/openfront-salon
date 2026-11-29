@@ -46,8 +46,8 @@ const date = (value: unknown) => value ? new Date(value as string).toISOString()
 
 async function clients(sudo: ReturnType<Context["sudo"]>): Promise<Pick<Result, "metrics" | "records" | "attentionCount" | "attentionLabel">> {
   const [rows, total, repeat, valued] = await Promise.all([
-    sudo.query.Client.findMany({ take: 50, orderBy: { updatedAt: "desc" }, query: "id totalVisits lifetimeValue marketingConsent guestName guestEmail user { name email } preferredStylist { user { name } } updatedAt" }),
-    sudo.query.Client.count({}), sudo.query.Client.count({ where: { totalVisits: { gt: 1 } } }),
+    sudo.query.Client.findMany({ take: 50, where: { archived: { equals: false } }, orderBy: { updatedAt: "desc" }, query: "id totalVisits lifetimeValue marketingConsent guestName guestEmail user { name email } preferredStylist { user { name } } updatedAt" }),
+    sudo.query.Client.count({ where: { archived: { equals: false } } }), sudo.query.Client.count({ where: { totalVisits: { gt: 1 } } }),
     sudo.query.Client.findMany({ take: 10000, where: { lifetimeValue: { gt: 0 } }, query: "lifetimeValue" }),
   ]);
   const records = rows.map((row: any) => ({ id: row.id, title: text(row.user?.name || row.guestName, "Unnamed client"), subtitle: row.user?.email || row.guestEmail || null, status: row.user ? (row.marketingConsent ? "Marketing opted in" : "Account") : "Guest", detail: row.preferredStylist?.user?.name ? `Prefers ${row.preferredStylist.user.name}` : "No preferred provider", amount: Number(row.lifetimeValue || 0), metric: Number(row.totalVisits || 0), occurredAt: date(row.updatedAt), href: `/dashboard/platform/clients/${row.id}`, action: null }));
@@ -94,12 +94,29 @@ async function inventory(context: Context) {
   return { metrics: [count("Active products", products.filter((x: any) => x.isActive).length), count("At or below reorder point", low.length), count("Units on hand", products.reduce((sum: number, x: any) => sum + Number(x.quantity || 0), 0))], records, attentionCount: low.length, attentionLabel: low.length ? `${low.length} to reorder` : null };
 }
 
+/** Contacts whose every client record is archived. A person who still has an active record stays visible. */
+async function archivedContacts(sudo: ReturnType<Context["sudo"]>) {
+  const archived = await sudo.query.Client.findMany({ where: { archived: { equals: true } }, take: 1000, query: "guestEmail user { id email }" });
+  const emails = new Set<string>(), userIds = new Set<string>();
+  const emailOf = (row: any) => String(row.user?.email || row.guestEmail || "").trim().toLowerCase();
+  for (const row of archived as any[]) { if (row.user?.id) userIds.add(row.user.id); if (emailOf(row)) emails.add(emailOf(row)); }
+  if (emails.size) {
+    const active = await sudo.query.Client.findMany({ where: { archived: { equals: false } }, take: 10000, query: "guestEmail user { email }" });
+    for (const row of active as any[]) emails.delete(emailOf(row));
+  }
+  return { emails, userIds };
+}
+
 async function engagement(sudo: ReturnType<Context["sudo"]>) {
-  const [waitlist, messageLogs, active, failed, sent] = await Promise.all([
-    sudo.query.WaitlistEntry.findMany({ take: 50, orderBy: { createdAt: "asc" }, query: "id guestName status preferredTimeRange dateRangeStart dateRangeEnd createdAt client { name } service { name } preferredStylists { user { name } }" }),
-    sudo.query.MessageLog.findMany({ take: 20, orderBy: { sentAt: "desc" }, query: "id channel status sentAt kind subject recipientAddress errorMessage recipient { name } template { name }" }),
+  const [allWaitlist, allMessageLogs, active, failed, sent, hidden] = await Promise.all([
+    sudo.query.WaitlistEntry.findMany({ take: 200, orderBy: { createdAt: "asc" }, query: "id guestName status preferredTimeRange dateRangeStart dateRangeEnd createdAt client { id name } service { name } preferredStylists { user { name } }" }),
+    sudo.query.MessageLog.findMany({ take: 200, orderBy: { sentAt: "desc" }, query: "id channel status sentAt kind subject recipientAddress errorMessage recipient { id name } template { name }" }),
     sudo.query.WaitlistEntry.count({ where: { status: { in: ["active", "notified"] } } }), sudo.query.MessageLog.count({ where: { status: { equals: "failed" } } }), sudo.query.MessageLog.count({ where: { status: { in: ["sent", "delivered"] } } }),
+    archivedContacts(sudo),
   ]);
+  // Archived clients drop out of the lists; the totals above still count every message.
+  const waitlist = allWaitlist.filter((row: any) => !(row.client?.id && hidden.userIds.has(row.client.id))).slice(0, 50);
+  const messageLogs = allMessageLogs.filter((row: any) => !(row.recipient?.id && hidden.userIds.has(row.recipient.id)) && !(row.recipientAddress && hidden.emails.has(String(row.recipientAddress).trim().toLowerCase()))).slice(0, 20);
   const records: RecordItem[] = [
     ...waitlist.map((row: any) => ({ id: row.id, title: row.client?.name || row.guestName || "Waitlist guest", subtitle: row.service?.name || "Any service", status: row.status || "active", detail: [row.preferredTimeRange, row.preferredStylists?.[0]?.user?.name].filter(Boolean).join(" · ") || "Flexible provider and time", amount: null, metric: null, occurredAt: date(row.createdAt), href: null, action: row.status === "active" ? "notify_waitlist" : row.status === "notified" ? "remove_waitlist" : null })),
     ...messageLogs.map((row: any) => ({ id: `message:${row.id}`, title: row.subject || row.template?.name || `${row.channel || "Message"} communication`, subtitle: row.recipient?.name || row.recipientAddress || "Recipient omitted", status: row.status, detail: row.status === "failed" ? (row.errorMessage ? `Delivery failed · ${row.errorMessage.slice(0, 80)}` : "Delivery failed") : [row.kind ? row.kind.replace(/_/g, " ") : "", row.channel ? `by ${row.channel}` : ""].filter(Boolean).join(" ") || null, amount: null, metric: null, occurredAt: date(row.sentAt), href: null, action: null })),

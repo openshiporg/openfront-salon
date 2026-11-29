@@ -35,6 +35,7 @@ export async function ClientsListPage() {
       email: record.user?.email || record.guestEmail || '',
       phone: record.user?.phone || record.guestPhone || '',
       account: Boolean(record.user),
+      archived: record.archived === true,
       homeLocationId: record.homeLocation?.id || '',
       visits: visits ? visit?.totalVisits ?? 0 : null,
       lastVisit: visits ? day(visit?.lastVisit, timeZone) : null,
@@ -53,7 +54,7 @@ export async function ClientsListPage() {
       {!management ? (
         <ErrorState id="clients-error" title="Clients couldn't be loaded" message="The client list could not be verified, so it is not shown as empty. Check your access or connection, then retry." action={<RetryClientsButton />} />
       ) : (
-        <ClientDirectory rows={rows} visitsKnown={visits !== null} locations={(management.locations || []).map((location) => ({ id: location.id, name: `${location.name}${location.isActive === false ? ' · Inactive' : ''}` }))} />
+        <ClientDirectory rows={rows} canArchive={management.canArchiveClients === true} visitsKnown={visits !== null} locations={(management.locations || []).map((location) => ({ id: location.id, name: `${location.name}${location.isActive === false ? ' · Inactive' : ''}` }))} />
       )}
     </PlatformPage>
   );
