@@ -211,8 +211,8 @@ export const Client = list({
     // Archive: set only by the owner/manager archive workflow (sudo); never deleted.
     archived: checkbox({
       defaultValue: false,
+      // Readable wherever the client row is readable, so every role can filter its own client lists by it.
       access: {
-        read: ({ session }) => permissions.canManageClients({ session }) || permissions.canManageAppointments({ session }),
         create: () => false,
         update: () => false,
       },
