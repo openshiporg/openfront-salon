@@ -30,7 +30,7 @@ function PlanFields({ kind, plan, services }: { kind: 'membership' | 'package'; 
         <label className="flex h-9 items-center gap-2 self-end rounded-[6px] border bg-background px-2.5 text-sm"><input type="checkbox" name="isActive" value="true" defaultChecked={plan?.isActive !== false} className="size-4 accent-foreground" />Available to sell</label>
       </div>
       <label className={fieldLabelClass}>{kind === 'membership' ? 'Services the discount covers' : 'Services in the package'}
-        <select name="serviceIds" multiple defaultValue={selected} className="min-h-28 w-full rounded-[6px] border border-input bg-background px-2 py-2 text-sm text-foreground outline-none focus-visible:border-foreground/40 focus-visible:ring-2 focus-visible:ring-ring/30">{services.map((service) => <option key={service.id} value={service.id}>{service.name}</option>)}</select>
+        <select name="serviceIds" multiple defaultValue={selected} className="min-h-28 w-full rounded-[6px] border border-input bg-background px-2 py-2 text-base text-foreground sm:text-sm outline-none focus-visible:border-foreground/40 focus-visible:ring-2 focus-visible:ring-ring/30">{services.map((service) => <option key={service.id} value={service.id}>{service.name}</option>)}</select>
       </label>
       <label className={fieldLabelClass}>Description<textarea name="description" maxLength={2000} defaultValue={plan?.description || ''} className={`${textareaClass} min-h-16`} /></label>
     </>

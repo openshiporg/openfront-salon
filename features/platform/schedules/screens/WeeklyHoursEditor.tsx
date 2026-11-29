@@ -87,7 +87,7 @@ export function WeeklyHoursEditor({ stylists }: { stylists: PlatformStylistSched
 function DayRow({ day, schedule }: { day: { index: number; label: string }; schedule?: PlatformStylistSchedule['schedules'][number] }) {
   const [working, setWorking] = useState(Boolean(schedule && schedule.isAvailable !== false));
   const name = (field: string) => `day.${day.index}.${field}`;
-  const time = 'h-9 w-full min-w-0 rounded-[6px] border border-input bg-background px-2 text-sm tabular-nums outline-none hover:border-foreground/25 focus-visible:border-foreground/40 focus-visible:ring-2 focus-visible:ring-ring/30 disabled:opacity-40';
+  const time = 'h-9 w-full min-w-0 rounded-[6px] border border-input bg-background px-2 text-base tabular-nums sm:text-sm outline-none hover:border-foreground/25 focus-visible:border-foreground/40 focus-visible:ring-2 focus-visible:ring-ring/30 disabled:opacity-40';
   return (
     <div className="grid grid-cols-2 items-center gap-2 rounded-[6px] border p-2 md:grid-cols-[7rem_repeat(4,minmax(0,1fr))] md:border-0 md:p-0.5">
       <label className="col-span-2 flex items-center gap-2 text-sm font-medium md:col-span-1">
