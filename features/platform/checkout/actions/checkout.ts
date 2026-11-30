@@ -346,22 +346,28 @@ async function attachClientBenefits(appointment: CheckoutAppointment, failClosed
   const userId = appointment.client?.user?.id;
   if (!userId) return appointment;
 
-  const response = await keystoneClient<{
-    clientPackages: CheckoutPackageBenefit[];
-    clientMemberships: CheckoutMembershipBenefit[];
+  // Read the benefits from the client's own account instead of filtering the benefit lists by client:
+  // front desk and managers read client accounts but not every account, so a client filter is refused.
+  const userResponse = await keystoneClient<{
+    user: { clientPackages: CheckoutPackageBenefit[]; clientMemberships: CheckoutMembershipBenefit[] } | null;
   }>(
     `
       query CheckoutClientBenefits($userId: ID!) {
-        clientPackages(where: { client: { id: { equals: $userId } }, status: { equals: "active" } }, take: 20) {
-          ${CLIENT_PACKAGE_QUERY}
-        }
-        clientMemberships(where: { client: { id: { equals: $userId } }, status: { equals: "active" } }, take: 20) {
-          ${CLIENT_MEMBERSHIP_QUERY}
+        user(where: { id: $userId }) {
+          clientPackages(where: { status: { equals: "active" } }, take: 20) {
+            ${CLIENT_PACKAGE_QUERY}
+          }
+          clientMemberships(where: { status: { equals: "active" } }, take: 20) {
+            ${CLIENT_MEMBERSHIP_QUERY}
+          }
         }
       }
     `,
     { userId }
   );
+  const response = userResponse.success
+    ? { ...userResponse, data: { clientPackages: userResponse.data?.user?.clientPackages as CheckoutPackageBenefit[], clientMemberships: userResponse.data?.user?.clientMemberships as CheckoutMembershipBenefit[] } }
+    : userResponse;
 
   if (!response.success) {
     console.error('Failed to load checkout benefits:', response.error);
