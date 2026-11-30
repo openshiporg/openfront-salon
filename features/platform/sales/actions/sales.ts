@@ -36,7 +36,7 @@ export interface DepositPayment {
 
 // Deposits are the payments whose session belongs to a visit but which checkout never claimed.
 // Package sales also carry a visit session, so the session's purpose decides.
-const DEPOSIT_WHERE = `{ appointment: null, session: { NOT: [{ appointment: null }] }, status: { in: ["completed", "partially_refunded", "refunded"] } }`;
+const DEPOSIT_WHERE = `{ appointment: null, session: { NOT: [{ appointment: null }], appointment: { OR: [{ client: null }, { client: { archived: { equals: false } } }] } }, status: { in: ["completed", "partially_refunded", "refunded"] } }`;
 
 export async function getDeposits() {
   const response = await keystoneClient<{ payments: DepositPayment[] }>(`
