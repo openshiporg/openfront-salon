@@ -48,7 +48,7 @@ export function StoreSettingsPageClient({ initialSettings, locations }: { initia
           <div className="grid gap-4 p-4">
           <label htmlFor="primary-location" className={fieldLabelClass}>Location shown · address, hours, booking
             <Select name="primaryLocationId" value={locationId} onValueChange={setLocationId} required disabled={!locations.length}>
-              <SelectTrigger id="primary-location" className="h-10 w-full text-sm"><SelectValue placeholder="No active location" /></SelectTrigger>
+              <SelectTrigger id="primary-location" className="h-10 w-full text-base sm:text-sm"><SelectValue placeholder="No active location" /></SelectTrigger>
               <SelectContent>
                 {locations.map(location => <SelectItem key={location.id} value={location.id}>{location.name} — {location.city}, {location.state}</SelectItem>)}
               </SelectContent>
