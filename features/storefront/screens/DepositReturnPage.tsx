@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 import { Check } from "lucide-react"
 import { confirmDepositCheckout } from "../lib/data/deposits"
 import { PayDepositButton } from "../components/PayDepositButton"
+import { getAppointmentById } from "../lib/data/appointments"
 
 interface Props {
   searchParams: Promise<{ id?: string; token?: string; result?: string }>
@@ -23,6 +24,8 @@ export async function DepositReturnPage({ searchParams }: Props) {
     )
   }
   if (status.paid) {
+    // A signed-in client can open the booking; a guest has no booking page, so they get Home and Book another.
+    const viewable = await getAppointmentById(id).catch(() => null)
     return (
       <div className="sf-page-pad">
         <div className="sf-container-narrow">
@@ -33,7 +36,7 @@ export async function DepositReturnPage({ searchParams }: Props) {
               <p className="mt-3 text-[length:var(--sf-text-sm)] text-[var(--sf-ink-2)]">Your time is held. The deposit comes off your total at checkout.</p>
             </div>
             <div className="sf-track border-t border-[var(--sf-rule)] p-[var(--sf-space-sm)]">
-              <Link href="/" className="sf-btn sf-btn-primary">Home</Link>
+              {viewable ? <Link href={`/booking/${id}`} className="sf-btn sf-btn-primary">View your booking</Link> : <Link href="/" className="sf-btn sf-btn-primary">Home</Link>}
               <Link href="/book" className="sf-btn sf-btn-quiet">Book another</Link>
             </div>
           </div>
