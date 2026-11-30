@@ -139,7 +139,7 @@ export async function AppointmentDetailPage({ params }: PageProps) {
                 <p className="text-sm"><TitleStatus tone={depositRefund.tone === 'refunded' ? 'zinc' : 'amber'}>{depositRefund.tone === 'refunded' ? 'Refunded' : 'Partly refunded'}</TitleStatus> <span className="ml-2 tabular-nums">{usd(depositRefund.refunded)}</span> · back to the card</p>
               ) : appointment.depositPaid ? (
                 <div className="grid gap-3">
-                  <p className="text-sm"><TitleStatus tone="emerald">Paid</TitleStatus> <span className="ml-2 tabular-nums">{usd(appointment.depositAmount)}</span> · {onlineDeposit ? 'paid by card online' : 'applied at checkout'}{depositRefund ? <span className="text-muted-foreground"> · {usd(depositRefund.refunded)} refunded</span> : null}</p>
+                  <p className="text-sm"><TitleStatus tone="emerald">Paid</TitleStatus> <span className="ml-2 tabular-nums">{usd(appointment.depositAmount)}</span>{onlineDeposit ? ' · paid by card online' : appliedAtCheckout ? ' · applied at checkout' : ''}{depositRefund ? <span className="text-muted-foreground"> · {usd(depositRefund.refunded)} refunded</span> : null}</p>
                   {cardDeposit ? <RefundDepositButton paymentSessionId={cardDeposit.id} appointmentId={appointment.id} amountLabel={usd(cardDeposit.remaining)} client={contact.name} /> : null}
                 </div>
               ) : !['pending', 'confirmed'].includes(status) ? <p className="text-sm text-muted-foreground">Deposit of {usd(appointment.depositAmount)} not collected.</p> : (
