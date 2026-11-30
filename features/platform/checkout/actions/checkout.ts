@@ -425,16 +425,16 @@ export async function getCheckoutQueue(): Promise<CheckoutQueueLoadResult> {
   const response = await keystoneClient<CheckoutQueueQueryData>(`
     query CheckoutQueue($todayWhere: AppointmentWhereInput!) {
       appointments(
-        where: { AND: [{ status: { in: [confirmed, in_progress] } }, $todayWhere] }
+        where: { AND: [{ status: { in: [confirmed, in_progress] } }, $todayWhere, { OR: [{ client: null }, { client: { archived: { equals: false } } }] }] }
         orderBy: { startTime: asc }
         take: 100
       ) {
         ${CHECKOUT_APPOINTMENT_QUERY}
       }
-      ready: appointmentsCount(where: { AND: [{ status: { equals: confirmed } }, $todayWhere] })
-      inProgress: appointmentsCount(where: { AND: [{ status: { equals: in_progress } }, $todayWhere] })
-      completedToday: appointmentsCount(where: { AND: [{ status: { equals: completed } }, $todayWhere] })
-      openTransactions: salonTransactionsCount(where: { status: { equals: open } })
+      ready: appointmentsCount(where: { AND: [{ status: { equals: confirmed } }, $todayWhere, { OR: [{ client: null }, { client: { archived: { equals: false } } }] }] })
+      inProgress: appointmentsCount(where: { AND: [{ status: { equals: in_progress } }, $todayWhere, { OR: [{ client: null }, { client: { archived: { equals: false } } }] }] })
+      completedToday: appointmentsCount(where: { AND: [{ status: { equals: completed } }, $todayWhere, { OR: [{ client: null }, { client: { archived: { equals: false } } }] }] })
+      openTransactions: salonTransactionsCount(where: { AND: [{ status: { equals: open } }, { OR: [{ client: null }, { client: { archived: { equals: false } } }] }] })
     }
   `, { todayWhere });
 

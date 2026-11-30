@@ -210,17 +210,17 @@ export async function cancelAppointmentFromQueue(formData: FormData): Promise<Ap
 export async function getAppointmentOperations(status?: string | null): Promise<AppointmentOperationsReadResult<PlatformAppointment>> {
   const query = `
     query AppointmentOperations($where: AppointmentWhereInput!, $todayWhere: AppointmentWhereInput!) {
-      appointments(where: $where, orderBy: { startTime: asc }, take: 100) {
+      appointments(where: { AND: [$where, { OR: [{ client: null }, { client: { archived: { equals: false } } }] }] }, orderBy: { startTime: asc }, take: 100) {
         ${APPOINTMENT_QUERY}
       }
-      allCount: appointmentsCount
-      pendingCount: appointmentsCount(where: { status: { equals: pending } })
-      confirmedCount: appointmentsCount(where: { status: { equals: confirmed } })
-      inProgressCount: appointmentsCount(where: { status: { equals: in_progress } })
-      completedCount: appointmentsCount(where: { status: { equals: completed } })
-      cancelledCount: appointmentsCount(where: { status: { equals: cancelled } })
-      noShowCount: appointmentsCount(where: { status: { equals: no_show } })
-      todayCount: appointmentsCount(where: $todayWhere)
+      allCount: appointmentsCount(where: { OR: [{ client: null }, { client: { archived: { equals: false } } }] })
+      pendingCount: appointmentsCount(where: { AND: [{ status: { equals: pending } }, { OR: [{ client: null }, { client: { archived: { equals: false } } }] }] })
+      confirmedCount: appointmentsCount(where: { AND: [{ status: { equals: confirmed } }, { OR: [{ client: null }, { client: { archived: { equals: false } } }] }] })
+      inProgressCount: appointmentsCount(where: { AND: [{ status: { equals: in_progress } }, { OR: [{ client: null }, { client: { archived: { equals: false } } }] }] })
+      completedCount: appointmentsCount(where: { AND: [{ status: { equals: completed } }, { OR: [{ client: null }, { client: { archived: { equals: false } } }] }] })
+      cancelledCount: appointmentsCount(where: { AND: [{ status: { equals: cancelled } }, { OR: [{ client: null }, { client: { archived: { equals: false } } }] }] })
+      noShowCount: appointmentsCount(where: { AND: [{ status: { equals: no_show } }, { OR: [{ client: null }, { client: { archived: { equals: false } } }] }] })
+      todayCount: appointmentsCount(where: { AND: [$todayWhere, { OR: [{ client: null }, { client: { archived: { equals: false } } }] }] })
     }
   `;
 

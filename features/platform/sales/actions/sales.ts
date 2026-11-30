@@ -78,6 +78,8 @@ export async function getSales(status: string, search: string) {
   const term = search.trim();
   const where = {
     status: { equals: 'completed' },
+    // Archived (test) clients' sales stay on record and open by URL, but are left out of the list.
+    AND: [{ OR: [{ client: null }, { client: { archived: { equals: false } } }] }],
     ...(statusWhere[status] as object || {}),
     ...(term ? { OR: [
       { client: { guestName: { contains: term, mode: 'insensitive' } } },
@@ -88,10 +90,10 @@ export async function getSales(status: string, search: string) {
   const response = await keystoneClient<{ salonTransactions: Sale[]; paid: number; partial: number; refunded: number; all: number }>(`
     query Sales($where: SalonTransactionWhereInput!) {
       salonTransactions(where: $where, orderBy: { completedAt: desc }, take: 100) { ${SALE_LIST} }
-      paid: salonTransactionsCount(where: { status: { equals: completed }, appointment: { payment: { status: { equals: "completed" } } } })
-      partial: salonTransactionsCount(where: { status: { equals: completed }, appointment: { payment: { status: { equals: "partially_refunded" } } } })
-      refunded: salonTransactionsCount(where: { status: { equals: completed }, appointment: { payment: { status: { equals: "refunded" } } } })
-      all: salonTransactionsCount(where: { status: { equals: completed } })
+      paid: salonTransactionsCount(where: { status: { equals: completed }, AND: [{ OR: [{ client: null }, { client: { archived: { equals: false } } }] }], appointment: { payment: { status: { equals: "completed" } } } })
+      partial: salonTransactionsCount(where: { status: { equals: completed }, AND: [{ OR: [{ client: null }, { client: { archived: { equals: false } } }] }], appointment: { payment: { status: { equals: "partially_refunded" } } } })
+      refunded: salonTransactionsCount(where: { status: { equals: completed }, AND: [{ OR: [{ client: null }, { client: { archived: { equals: false } } }] }], appointment: { payment: { status: { equals: "refunded" } } } })
+      all: salonTransactionsCount(where: { status: { equals: completed }, AND: [{ OR: [{ client: null }, { client: { archived: { equals: false } } }] }] })
     }
   `, { where });
   if (!response.success) return null;
