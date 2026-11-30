@@ -72,10 +72,10 @@ export const rules = {
   canReadPeople: async ({ session, context }: AccessArgs & { context?: any }) => {
     if (!session) return false
     if (permissions.canManagePeople({ session }) || session.data.role?.canSeeOtherPeople) return true
-    // Whoever runs the client book or the appointment book reads the people in it: clients and stylists.
-    // Other staff and admin accounts stay hidden. Without this the front desk sees every booking as an
-    // unnamed walk-in with no stylist.
-    if (context && anyPermission(session, [permissions.canManageClients, permissions.canManageAppointments])) {
+    // Whoever runs the client book, the appointment book or the till reads the people in it: clients and
+    // stylists. Other staff and admin accounts stay hidden. Without this the front desk and whoever rings up
+    // see every booking as an unnamed walk-in with no stylist.
+    if (context && anyPermission(session, [permissions.canManageClients, permissions.canManageAppointments, permissions.canManagePayments])) {
       const stylists = await context.sudo().db.Stylist.findMany({ take: 1000 })
       const stylistUserIds = stylists.map((stylist: any) => stylist.userId).filter(Boolean)
       return { OR: [{ id: { equals: session.itemId } }, { NOT: [{ clientProfile: null }] }, { id: { in: stylistUserIds } }] }
@@ -89,7 +89,8 @@ export const rules = {
   },
   canReadClients: ({ session }: AccessArgs) => {
     if (!session) return false
-    if (anyPermission(session, [permissions.canManageClients, permissions.canManageAppointments])) return true
+    // Whoever rings up a sale sees who is paying. Per-field rules (notes, care records) still apply.
+    if (anyPermission(session, [permissions.canManageClients, permissions.canManageAppointments, permissions.canManagePayments])) return true
     return { user: { id: { equals: ownerId(session) } } }
   },
   canReadAppointments: ({ session }: AccessArgs) => {
