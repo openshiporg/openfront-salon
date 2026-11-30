@@ -5,6 +5,10 @@ const s3Hostname = process.env.S3_ENDPOINT ? process.env.S3_ENDPOINT.replace(/^h
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
+  // Browsers and crawlers still ask for /favicon.ico; the icon is an SVG.
+  async redirects() {
+    return [{ source: '/favicon.ico', destination: '/favicon.svg', permanent: true }];
+  },
   serverExternalPackages: ['graphql'],
   experimental: {
     serverActions: {
