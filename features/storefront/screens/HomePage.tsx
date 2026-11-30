@@ -126,8 +126,8 @@ export async function HomePage() {
                 <div>
                   <dt>Contact</dt>
                   <dd>
-                    {brand.email ? <a href={`mailto:${brand.email}`} className="block break-all no-underline hover:underline">{brand.email}</a> : null}
-                    {brand.phone && brand.phoneHref ? <a href={brand.phoneHref} className="block no-underline hover:underline">{brand.phone}</a> : null}
+                    {brand.email ? <a href={`mailto:${brand.email}`} className="sf-tap block break-all no-underline hover:underline">{brand.email}</a> : null}
+                    {brand.phone && brand.phoneHref ? <a href={brand.phoneHref} className="sf-tap block no-underline hover:underline">{brand.phone}</a> : null}
                   </dd>
                 </div>
               ) : null}

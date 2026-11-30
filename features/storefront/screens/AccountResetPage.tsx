@@ -29,7 +29,7 @@ export function AccountResetPage({ token, email, status }: { token?: string; ema
           <label className="sf-field">Email<input className="sf-input" name="email" type="email" autoComplete="email" required /></label>
           <div className="sf-track sf-track-block"><button className="sf-btn sf-btn-primary" type="submit">Email me a reset link</button></div>
         </>}
-        <p className="text-[length:var(--sf-text-sm)] text-[var(--sf-ink-2)]"><Link href="/account/signin" className="sf-link">Back to sign in</Link></p>
+        <p className="text-[length:var(--sf-text-sm)] text-[var(--sf-ink-2)]"><Link href="/account/signin" className="sf-link sf-tap">Back to sign in</Link></p>
       </div>
     </form>
   </div></div>;

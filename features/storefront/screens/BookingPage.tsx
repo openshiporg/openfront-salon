@@ -433,9 +433,9 @@ export function BookingPage({ initialServiceCatalog, preselectedService = null, 
             <p className="sf-bk-deposit">A {formatMenuPrice(depositDue / 100)} deposit is due. Pay it at the salon.</p>
           ) : null}
           <div className="sf-bk-done-links">
-            {bookingContext?.client ? <Link className="sf-link" href={`/booking/${bookingId}`}>View your appointment</Link> : <p className="text-[var(--sf-ink-2)]">To change this booking, contact the salon.</p>}
-            <a href="/book" className="sf-link">Book another</a>
-            <Link href="/" className="sf-link">Home</Link>
+            {bookingContext?.client ? <Link className="sf-link sf-tap" href={`/booking/${bookingId}`}>View your appointment</Link> : <p className="text-[var(--sf-ink-2)]">To change this booking, contact the salon.</p>}
+            <a href="/book" className="sf-link sf-tap">Book another</a>
+            <Link href="/" className="sf-link sf-tap">Home</Link>
           </div>
         </div>
       </div>

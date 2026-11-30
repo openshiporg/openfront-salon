@@ -29,9 +29,9 @@ export function SignInForm({ error, notice, email = "", consultationUnresolved =
         {error && SIGN_IN_ERRORS[error] ? <p role="alert" className="sf-alert">{SIGN_IN_ERRORS[error]}</p> : null}
         <label className="sf-field">Email<input className="sf-input" name="email" type="email" autoComplete="email" defaultValue={error ? email : ""} required/></label>
         <label className="sf-field">Password<input className="sf-input" name="password" type="password" autoComplete="current-password" required/></label>
-        <p className="-mt-2 text-[length:var(--sf-text-sm)]"><Link href="/account/reset" className="sf-link">Forgot password?</Link></p>
+        <p className="-mt-2 text-[length:var(--sf-text-sm)]"><Link href="/account/reset" className="sf-link sf-tap">Forgot password?</Link></p>
         <div className="sf-track sf-track-block"><button className="sf-btn sf-btn-primary" type="submit">Sign in</button></div>
-        <p className="text-[length:var(--sf-text-sm)] text-[var(--sf-ink-2)]">New client? <Link href="/account/signup" className="sf-link">Create account</Link></p>
+        <p className="text-[length:var(--sf-text-sm)] text-[var(--sf-ink-2)]">New client? <Link href="/account/signup" className="sf-link sf-tap">Create account</Link></p>
       </div>
     </form>
   );

@@ -202,6 +202,19 @@ body:has(.storefront) {
   text-decoration-color: var(--sf-sage);
 }
 
+/* A one-line text link keeps its look; a 44px band around it takes the tap on a phone. */
+.storefront .sf-tap {
+  position: relative;
+}
+
+.storefront .sf-tap::after {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 2.75rem;
+  transform: translateY(-50%);
+}
+
 /* "View all >" quiet arrow link. */
 .storefront .sf-more {
   display: inline-flex;

@@ -13,7 +13,7 @@ export async function AccountSignUpPage({ searchParams }: { searchParams: Promis
       <label className="sf-field">Phone <span className="sf-field-hint">Optional</span><input name="phone" className="sf-input" type="tel" autoComplete="tel" maxLength={40} /></label>
       <label className="sf-field">Password<input name="password" className="sf-input" type="password" autoComplete="new-password" required minLength={12} maxLength={128} aria-describedby="password-hint" /><span id="password-hint" className="sf-field-hint">At least 12 characters.</span></label>
       <div className="sf-track sf-track-block"><button type="submit" className="sf-btn sf-btn-primary">Create account</button></div>
-      <p className="text-[length:var(--sf-text-sm)] text-[var(--sf-ink-2)]">Have an account? <Link className="sf-link" href="/account/signin">Sign in</Link></p>
+      <p className="text-[length:var(--sf-text-sm)] text-[var(--sf-ink-2)]">Have an account? <Link className="sf-link sf-tap" href="/account/signin">Sign in</Link></p>
     </div>
   </form></div></div>;
 }
