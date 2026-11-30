@@ -14,7 +14,7 @@ interface NavProps {
 
 const navigation = [
   { name: "Home", href: "/" },
-  { name: "About", href: "/contact" },
+  { name: "Visit", href: "/contact" },
   { name: "Services", href: "/services" },
   { name: "Stylists", href: "/team" },
   { name: "Gallery", href: "/gallery" },
@@ -80,7 +80,7 @@ export default function Nav({ brandName, logoIcon, logoColor }: NavProps) {
           <nav className="hidden min-w-0 lg:block" aria-label="Main">
             <ul className="flex items-center">
               {navigation.map((item) => (
-                <li key={item.name} className={item.name === "Reviews" || item.name === "About" ? "hidden xl:block" : undefined}>
+                <li key={item.name} className={item.name === "Reviews" || item.name === "Visit" ? "hidden xl:block" : undefined}>
                   <Link href={item.href} aria-current={isActive(item.href) ? "page" : undefined} className="sf-nav-link">
                     {item.name}
                   </Link>

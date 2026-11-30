@@ -81,7 +81,12 @@ export async function portalSignUp(formData: FormData) {
   const response = await keystoneClient<{ registerSalonCustomer: boolean }>(`mutation RegisterSalonCustomer($name: String!, $email: String!, $password: String!, $phone: String) {
     registerSalonCustomer(name: $name, email: $email, password: $password, phone: $phone)
   }`, { name, email, password, phone: phone || null });
-  if (!response.success || response.data?.registerSalonCustomer !== true) redirect("/account/signup?error=failed");
+  if (!response.success || response.data?.registerSalonCustomer !== true) {
+    // Keep what they typed (never the password) so a failed sign-up does not clear the form. Five minutes, this path only.
+    (await cookies()).set("sf-signup-draft", JSON.stringify({ name, email, phone }), { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/account/signup", maxAge: 300 });
+    redirect("/account/signup?error=failed");
+  }
+  (await cookies()).delete({ name: "sf-signup-draft", path: "/account/signup" });
   await portalSignIn(formData);
 }
 
