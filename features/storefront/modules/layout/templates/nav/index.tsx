@@ -87,7 +87,7 @@ export default function Nav({ brandName, logoIcon, logoColor }: NavProps) {
                 </li>
               ))}
               <li className="hidden xl:block">
-                <button type="button" className="sf-nav-link !px-1 cursor-pointer border-0 bg-transparent" aria-label="More pages" aria-expanded={mobileMenuOpen} aria-controls="sf-mobile-menu" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
+                <button type="button" className="sf-nav-link !px-1 min-w-11 justify-center cursor-pointer border-0 bg-transparent" aria-label="More pages" aria-expanded={mobileMenuOpen} aria-controls="sf-mobile-menu" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
                   <ChevronRight className="h-4 w-4 text-[var(--sf-ink-3)]" aria-hidden="true" />
                 </button>
               </li>

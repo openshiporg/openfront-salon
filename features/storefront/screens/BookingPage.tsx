@@ -435,7 +435,7 @@ export function BookingPage({ initialServiceCatalog, preselectedService = null, 
           <div className="sf-bk-done-links">
             {bookingContext?.client ? <Link className="sf-link sf-tap" href={`/booking/${bookingId}`}>View your appointment</Link> : <p className="text-[var(--sf-ink-2)]">To change this booking, contact the salon.</p>}
             <a href="/book" className="sf-link sf-tap">Book another</a>
-            <Link href="/" className="sf-link sf-tap">Home</Link>
+            <Link href="/" className="sf-link sf-tap inline-block min-w-11 text-center">Home</Link>
           </div>
         </div>
       </div>

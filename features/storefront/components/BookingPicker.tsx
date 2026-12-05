@@ -131,7 +131,7 @@ export function BookingPicker({
                 <p className="text-[length:var(--sf-text-md)] text-[var(--sf-ink-3)]">No open times this week. <button type="button" className="sf-link" onClick={() => { setWeek((value) => value + 1); setDay(null) }}>Next week</button></p>
               ) : (
                 <>
-                  <Link href={handoff()} className="text-[length:var(--sf-text-md)] text-[var(--sf-sage-ink)] no-underline hover:underline">
+                  <Link href={handoff()} className="sf-tap text-[length:var(--sf-text-md)] text-[var(--sf-sage-ink)] no-underline hover:underline">
                     {slots.length} {slots.length === 1 ? "time" : "times"} available
                   </Link>
                   <ul className="mt-2.5 grid grid-cols-2 gap-3">
