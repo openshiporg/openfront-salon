@@ -23,14 +23,21 @@ export async function currentStockContext(context: Context, purpose: StockPurpos
   return context.withSession(session);
 }
 
-/** Active staff assignments already owned by the controlled staff workflow; never infer all locations from an empty assignment. */
-export function stockLocationWhere(context: Context) {
-  return {
-    isActive: { equals: true },
-    ...(permissions.canManageSalon({ session: context.session as Session }) ? {} : {
-      stylists: { some: { user: { id: { equals: context.session!.itemId } }, isActive: { equals: true }, status: { equals: "active" as const } } },
-    }),
-  };
+/**
+ * Active staff assignments already owned by the controlled staff workflow; never infer all locations from an empty assignment.
+ * Checkout is the exception: its location is server-owned (the appointment's), so whoever may take payments rings up there.
+ * The assignment is read server-side: a Stylist.user filter is refused to roles that may not search accounts.
+ */
+export async function stockLocationWhere(context: Context, purpose?: StockPurpose) {
+  const session = context.session as Session;
+  if (permissions.canManageSalon({ session }) || (purpose === "checkout" && permissions.canManagePayments({ session }))) return { isActive: { equals: true } };
+  const assignments = await context.sudo().db.Stylist.findMany({
+    where: { user: { id: { equals: context.session!.itemId } }, isActive: { equals: true }, status: { equals: "active" } }, take: 50,
+  });
+  const ids = assignments.length ? (await context.sudo().query.Location.findMany({
+    where: { stylists: { some: { id: { in: assignments.map((row: any) => row.id) } } } }, take: 200, query: "id",
+  })).map((row: any) => row.id as string) : [];
+  return { isActive: { equals: true }, id: { in: ids } };
 }
 
 export async function assertStockLocation(context: Context, locationId: string, purpose: StockPurpose) {
@@ -39,7 +46,7 @@ export async function assertStockLocation(context: Context, locationId: string, 
   const locations = await current.query.Location.findMany({
     // Explicit onboarding capability owns new seed opening stock; it does not
     // require a fabricated staff assignment or the ordinary inventory flag.
-    where: { AND: [{ id: { equals: locationId } }, purpose === "onboarding" ? { isActive: { equals: true } } : stockLocationWhere(current)] }, take: 1, query: "id name",
+    where: { AND: [{ id: { equals: locationId } }, purpose === "onboarding" ? { isActive: { equals: true } } : await stockLocationWhere(current, purpose)] }, take: 1, query: "id name",
   });
   if (locations.length !== 1 || locations[0].id !== locationId || typeof locations[0].name !== "string") throw denied();
   return { context: current, location: { id: locationId, name: locations[0].name as string } };

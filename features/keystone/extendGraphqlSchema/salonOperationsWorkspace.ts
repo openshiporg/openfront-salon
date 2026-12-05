@@ -83,7 +83,7 @@ async function inventory(context: Context) {
   const [products, movements, locations] = await Promise.all([
     context.query.Product.findMany({ take: 50, orderBy: { quantity: "asc" }, query: "id name sku quantity reorderPoint price isActive updatedAt" }),
     context.query.InventoryMovement.findMany({ take: 20, orderBy: { createdAt: "desc" }, query: "id type delta balanceAfter reason createdAt product { id name } location { name }" }),
-    context.query.Location.findMany({ take: 20, where: stockLocationWhere(context), orderBy: { name: "asc" }, query: "id name city state" }),
+    context.query.Location.findMany({ take: 20, where: await stockLocationWhere(context), orderBy: { name: "asc" }, query: "id name city state" }),
   ]);
   const low = products.filter((row: any) => row.isActive && Number(row.quantity || 0) <= Number(row.reorderPoint || 0));
   const records: RecordItem[] = [

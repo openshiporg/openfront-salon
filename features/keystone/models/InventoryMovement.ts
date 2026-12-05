@@ -20,7 +20,7 @@ export const InventoryMovement = list({
           // list() infers the starter's generic Context; this registered list
           // executes with the Salon Context, without altering shared tracking fields.
           const current = await currentStockContext(context as unknown as Context, "history");
-          return { location: stockLocationWhere(current) };
+          return { location: await stockLocationWhere(current, "history") };
         } catch { return false; }
       },
     },
