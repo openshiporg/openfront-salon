@@ -12,6 +12,8 @@ import { BookingPicker, type PickerStylist } from "../components/BookingPicker"
 import { NextAvailableChip, NextAvailableLink, type OpeningQuery } from "../components/NextAvailable"
 import { bookHref, todayIn } from "../lib/picker-dates"
 import { getStorefrontBenefits } from "../lib/data/benefits"
+import { pageOrigin } from "../lib/siteOrigin"
+import { salonStructuredData } from "../lib/structuredData"
 
 const HERO = "/images/salon/interior.webp"
 
@@ -96,8 +98,12 @@ export async function HomePage() {
     phoneRows[phoneRows.length - 1].push(stylist)
   })
 
+  const origin = await pageOrigin()
+  const structured = brand.configured && brand.name ? salonStructuredData(brand, origin, menu) : null
+
   return (
     <div>
+      {structured ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structured).replace(/</g, "\\u003c") }} /> : null}
       {/* ---------- Desktop ---------- */}
       <section className="sf-container hidden lg:block" aria-labelledby="home-title">
         <div className="sf-home">

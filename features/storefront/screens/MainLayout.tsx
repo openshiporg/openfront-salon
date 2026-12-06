@@ -5,6 +5,7 @@ import Link from "next/link"
 import Nav from "@/features/storefront/modules/layout/templates/nav"
 import Footer from "@/features/storefront/modules/layout/templates/footer"
 import { getStorefrontBrand, storefrontTitle } from "@/features/storefront/lib/data/brand"
+import { pageOrigin } from "@/features/storefront/lib/siteOrigin"
 import "../styles/rigel.css"
 
 // Rigel: a quiet high-contrast serif for headings and names, a geometric sans for the rest.
@@ -33,6 +34,18 @@ export async function MainLayout({ children }: { children: React.ReactNode }) {
       <Footer brand={brand} />
     </div>
   )
+}
+
+/** Link previews: every storefront page shares the salon name and its photo when the link is sent or posted. */
+export async function generateMainMetadata(): Promise<Metadata> {
+  const [brand, origin] = await Promise.all([getStorefrontBrand(), pageOrigin()])
+  if (!brand.configured) return {}
+  const image = { url: "/images/salon/interior.webp", alt: brand.name || "Salon" }
+  return {
+    ...(origin ? { metadataBase: new URL(origin) } : {}),
+    openGraph: { type: "website", siteName: brand.name || undefined, locale: "en_US", images: [image] },
+    twitter: { card: "summary_large_image", images: [image] },
+  }
 }
 
 export async function generateNotFoundMetadata(): Promise<Metadata> {

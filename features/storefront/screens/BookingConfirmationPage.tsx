@@ -2,11 +2,13 @@ import { Metadata } from "next"
 import { storefrontTitle } from "../lib/data/brand"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { Check } from "lucide-react"
+import { CalendarPlus, Check, MapPin } from "lucide-react"
 import { getAppointmentById } from "../lib/data/appointments"
 import { formatMenuPrice } from "../lib/format-price"
 import { formatPhone } from '@/features/lib/phone';
 import { PayDepositButton } from "../components/PayDepositButton"
+import { directionsHref, googleCalendarHref } from "../lib/calendar"
+import { getCalendarVisit } from "../lib/visitCalendar"
 
 const STATUS_HEADING: Record<string, string> = { pending: "Booking received", confirmed: "Booking confirmed", in_progress: "Visit in progress", completed: "Visit completed", cancelled: "Booking cancelled", no_show: "Visit missed" }
 
@@ -42,6 +44,7 @@ export async function BookingConfirmationPage({ params }: Props) {
     ? [appointmentLocation.address, [appointmentLocation.city, appointmentLocation.state].filter(Boolean).join(", "), appointmentLocation.zipCode].filter(Boolean).join(" ")
     : null
 
+  const visit = appointmentDate.getTime() > Date.now() ? await getCalendarVisit(appointment.id) : null
   const zone = appointmentLocation?.timezone || "UTC"
   const dateLabel = appointmentDate.toLocaleDateString("en-US", { timeZone: zone, weekday: "long", year: "numeric", month: "long", day: "numeric" })
   const timeLabel = appointmentDate.toLocaleTimeString("en-US", { timeZone: zone, hour: "numeric", minute: "2-digit", hour12: true })
@@ -85,6 +88,15 @@ export async function BookingConfirmationPage({ params }: Props) {
             <div className="grid gap-2 border-t border-[var(--sf-rule)] p-[var(--sf-space-sm)] md:p-[var(--sf-space-md)]">
               <p className="text-[length:var(--sf-text-sm)] text-[var(--sf-ink-2)]">A {formatMenuPrice(deposit / 100)} deposit holds this time. Pay it now by card, or at the salon.</p>
               <PayDepositButton appointmentId={appointment.id} accessToken={null} amount={deposit} />
+            </div>
+          ) : null}
+          {visit ? (
+            <div className="border-t border-[var(--sf-rule)] p-[var(--sf-space-sm)] md:p-[var(--sf-space-md)]">
+              <div className="sf-track">
+                <a href={`/booking/${appointment.id}/calendar`} className="sf-btn sf-btn-quiet"><CalendarPlus aria-hidden="true" />Add to calendar</a>
+                <a href={googleCalendarHref(visit)} target="_blank" rel="noopener noreferrer" className="sf-btn sf-btn-quiet">Google Calendar</a>
+                {appointmentAddress ? <a href={directionsHref([appointmentLocation?.name, appointmentAddress].filter(Boolean).join(", "))} target="_blank" rel="noopener noreferrer" className="sf-btn sf-btn-quiet"><MapPin aria-hidden="true" />Directions</a> : null}
+              </div>
             </div>
           ) : null}
           {appointment.clientNotes ? (
