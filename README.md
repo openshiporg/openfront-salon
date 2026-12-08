@@ -18,6 +18,8 @@ Openfront Salon is a self-hostable booking and salon-operations application. Cli
 |---|---|
 | **Storefront** | [salon.openship.org](https://salon.openship.org) |
 | **Dashboard** | [salon.openship.org/dashboard](https://salon.openship.org/dashboard) |
+| **User** | `salon@openship.org` |
+| **Password** | `RYioKJbp6OYKEYp66K9Img1m` |
 
 [Learn more →](https://openship.org/products/openfront-salon)
 
