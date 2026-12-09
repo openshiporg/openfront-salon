@@ -30,6 +30,7 @@ import {
 } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge-button';
 import { CustomSetupSteps } from './CustomSetupSteps';
+import { SalonDetailsFields, salonDetailsFromSeed, salonDetailsReady, type SalonDetails } from './SalonDetailsFields';
 import { SectionRenderer } from './SectionRenderer';
 import { useOnboardingState } from '../hooks/useOnboardingState';
 import { useOnboardingApi } from '../hooks/useOnboardingApi';
@@ -104,9 +105,17 @@ const OnboardingDialog: React.FC<OnboardingDialogProps> = ({ isOpen, onClose }) 
     resetOnboardingState,
   } = onboardingState;
 
+  // The salon's own name and contact details, typed by the owner. They replace the seed's salonInfo.
+  const [salonDetails, setSalonDetails] = React.useState<SalonDetails>(() => salonDetailsFromSeed(null));
+  const setupJson = React.useMemo(
+    () => (currentJsonData ? { ...currentJsonData, salonInfo: { ...currentJsonData.salonInfo, ...salonDetails } } : currentJsonData),
+    [currentJsonData, salonDetails],
+  );
+  const detailsReady = salonDetailsReady(salonDetails);
+
   const { runOnboarding } = useOnboardingApi({
     selectedTemplate,
-    currentJsonData,
+    currentJsonData: setupJson,
     completedItems,
     setProgress,
     setItemLoading,
@@ -120,7 +129,7 @@ const OnboardingDialog: React.FC<OnboardingDialogProps> = ({ isOpen, onClose }) 
 
   if (!isOpen) return null;
 
-  const displayNames = getDisplayNames(selectedTemplate, currentJsonData);
+  const displayNames = getDisplayNames(selectedTemplate, setupJson);
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -245,7 +254,7 @@ const OnboardingDialog: React.FC<OnboardingDialogProps> = ({ isOpen, onClose }) 
 
             <div className="hidden lg:flex flex-col border-t mt-auto">
               {error && !isLoading && step !== 'done' && <ErrorBadge />}
-              <DialogActions step={step} isLoading={isLoading} runOnboarding={runOnboarding} />
+              <DialogActions step={step} isLoading={isLoading} runOnboarding={runOnboarding} canRun={detailsReady} />
             </div>
           </div>
 
@@ -255,11 +264,16 @@ const OnboardingDialog: React.FC<OnboardingDialogProps> = ({ isOpen, onClose }) 
                 currentJson={currentJsonData}
                 onJsonUpdate={(newJsonData) => {
                   setCurrentJsonData(newJsonData);
+                  setSalonDetails(salonDetailsFromSeed(newJsonData?.salonInfo, salonDetails));
                   setCustomJsonApplied(true);
                 }}
                 onBack={() => setCustomJsonApplied(false)}
               />
             ) : (
+              <>
+              {step === 'template' && !isLoading ? (
+                <SalonDetailsFields value={salonDetails} onChange={setSalonDetails} />
+              ) : null}
               <SectionRenderer
                 sections={SECTION_DEFINITIONS}
                 selectedTemplate={selectedTemplate}
@@ -269,15 +283,16 @@ const OnboardingDialog: React.FC<OnboardingDialogProps> = ({ isOpen, onClose }) 
                 itemErrors={itemErrors}
                 error={error}
                 step={step}
-                currentJsonData={currentJsonData}
+                currentJsonData={setupJson}
               />
+              </>
             )}
           </div>
         </div>
 
         <div className="flex shrink-0 flex-col border-t lg:hidden">
           {error && !isLoading && step !== 'done' && <ErrorBadge />}
-          <DialogActions step={step} isLoading={isLoading} runOnboarding={runOnboarding} />
+          <DialogActions step={step} isLoading={isLoading} runOnboarding={runOnboarding} canRun={detailsReady} />
         </div>
       </DialogContent>
     </Dialog>
@@ -310,10 +325,12 @@ function DialogActions({
   step,
   isLoading,
   runOnboarding,
+  canRun,
 }: {
   step: 'template' | 'progress' | 'done';
   isLoading: boolean;
   runOnboarding: () => void;
+  canRun: boolean;
 }) {
   return (
     <div className="flex items-center justify-between p-4">
@@ -344,7 +361,7 @@ function DialogActions({
               Creating...
             </Button>
           ) : (
-            <Button onClick={runOnboarding} className="w-full sm:w-auto">
+            <Button onClick={runOnboarding} disabled={!canRun} title={canRun ? undefined : 'Add your salon name and address first'} className="w-full sm:w-auto">
               Confirm
             </Button>
           )}

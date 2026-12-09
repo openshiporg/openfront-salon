@@ -55,6 +55,17 @@ function validateSeed(input: unknown): any {
   if (typeof seed.salonInfo.description !== "string" || seed.salonInfo.description.trim().length > 240) {
     throw new Error("Salon seed storefront description must be 240 characters or fewer");
   }
+  for (const key of ["address", "city", "state", "zipCode"]) {
+    const value = seed.salonInfo[key];
+    if (typeof value !== "string" || !value.trim() || value.trim().length > 200) {
+      throw new Error("Salon setup needs the salon's street address, city, state and postal code");
+    }
+  }
+  for (const key of ["phone", "email"]) {
+    const value = seed.salonInfo[key];
+    if (value != null && (typeof value !== "string" || value.length > 200)) throw new Error(`Salon ${key} is too long`);
+  }
+  try { new Intl.DateTimeFormat("en-US", { timeZone: seed.salonInfo.timezone }).format(); } catch { throw new Error("Salon setup needs a valid time zone"); }
   for (const service of seed.services) {
     if (!Number.isInteger(service.price) || service.price <= 0 || !Number.isInteger(service.basePrice)) {
       throw new Error(`Service ${service.name || "unknown"} prices must be integer cents`);
@@ -114,8 +125,8 @@ export async function runSalonOnboardingTransaction(
 
     const salon = seed.salonInfo;
     const locationData = {
-      name: salon.name, address: salon.address, city: salon.city, state: salon.state,
-      zipCode: salon.zipCode, phone: salon.phone, email: salon.email,
+      name: salon.name.trim(), address: salon.address.trim(), city: salon.city.trim(), state: salon.state.trim(),
+      zipCode: salon.zipCode.trim(), phone: (salon.phone || "").trim(), email: (salon.email || "").trim(),
       timezone: salon.timezone, hours: salon.hours, isActive: true,
     };
     const existingLocation = await findOne("Location", { name: { equals: salon.name } });

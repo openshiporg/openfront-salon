@@ -186,3 +186,55 @@ h3.tiptap-heading + h2.tiptap-heading {
 	margin: 1.5rem 0;
 	padding-left: 1rem;
 }
+
+/* On a phone every dashboard control is at least 44px, so it can be hit with a thumb.
+   A mouse keeps the compact sizes. The storefront has its own sizes and is left alone. */
+@media (max-width: 639px) {
+	body:not(:has(.storefront)) button:not([role="checkbox"]):not([role="switch"]):not([role="radio"]):not([role="slider"]):not([role="menuitemcheckbox"]),
+	body:not(:has(.storefront)) [role="tab"],
+	body:not(:has(.storefront)) [role="button"],
+	body:not(:has(.storefront)) a[data-slot="button"] {
+		min-height: 44px;
+		min-width: 44px;
+	}
+	/* Links laid out as boxes (row actions, filters, list names) become 44px boxes with the text centred. */
+	body:not(:has(.storefront)) a {
+		min-height: 44px;
+		min-width: 44px;
+		align-content: center;
+	}
+	/* Links inside a line of text keep their look; an invisible 44px band around them takes the tap. */
+	body:not(:has(.storefront)) a:not([class*="absolute"]):not([class*="fixed"]):not([class*="sticky"]),
+	body:not(:has(.storefront)) button[data-slot="checkbox"] {
+		position: relative;
+	}
+	body:not(:has(.storefront)) a:not([class*="absolute"]):not([class*="fixed"]):not([class*="sticky"])::after,
+	body:not(:has(.storefront)) button[data-slot="checkbox"]::after {
+		content: "";
+		position: absolute;
+		left: 50%;
+		top: 50%;
+		width: 100%;
+		min-width: 44px;
+		height: 44px;
+		transform: translate(-50%, -50%);
+	}
+	body:not(:has(.storefront)) input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]),
+	body:not(:has(.storefront)) summary {
+		min-height: 44px;
+	}
+	/* iOS Safari zooms the page when a focused field's text is under 16px. */
+	body:not(:has(.storefront)) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+	body:not(:has(.storefront)) select,
+	body:not(:has(.storefront)) textarea {
+		font-size: 16px;
+	}
+	/* Safari ignores min-height on a native select. */
+	body:not(:has(.storefront)) select:not([multiple]):not([size]) {
+		height: 44px;
+	}
+	/* A checkbox or radio keeps its size; its whole label is the tap target. */
+	body:not(:has(.storefront)) label:has(input[type="checkbox"], input[type="radio"], button[role="checkbox"]) {
+		min-height: 44px;
+	}
+}
