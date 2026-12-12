@@ -69,9 +69,13 @@ import { ConsultationSubmission } from './ConsultationSubmission';
 import { ConsultationReview } from './ConsultationReview';
 import { ClientPackageAdjustment } from './ClientPackageAdjustment';
 import { DepositAdjustment } from './DepositAdjustment';
+import { OAuthApp } from './OAuthApp';
+import { OAuthToken } from './OAuthToken';
 
 export const models = {
   User,
+  OAuthApp,
+  OAuthToken,
   Role,
   SalonImage,
   ServiceCategory,

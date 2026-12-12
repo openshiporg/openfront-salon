@@ -5,10 +5,10 @@ export const VIEW_ORDER = [
   "relationship",
   "select",
   "timestamp",
+  "json",
   "checkbox",
   "image",
   "virtual",
-  "json",
   "integer",
   "float"
 ];

@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { keystoneContext } from '@/features/keystone/context';
+import { originFromHeaders } from '@/features/keystone/mcp-oauth/core';
 import { keystoneClient } from '@/features/dashboard/lib/keystoneClient';
 import { getPlatformActor } from '../../lib/getPlatformActor';
 
@@ -31,9 +32,7 @@ const STRIPE_WEBHOOK_EVENTS = [
 
 async function siteOrigin() {
   const list = await headers();
-  const host = list.get('x-forwarded-host') || list.get('host') || 'localhost:3000';
-  const proto = list.get('x-forwarded-proto') || (host.startsWith('localhost') ? 'http' : 'https');
-  return `${proto}://${host}`;
+  return originFromHeaders(list) || 'http://localhost:3000';
 }
 
 /** What "Set up Stripe" needs, E-commerce style: env vars, the webhook endpoint, and payment authority. */

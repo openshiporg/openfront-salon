@@ -3,6 +3,7 @@ import { config } from "@keystone-6/core";
 import "dotenv/config";
 import { models } from "./models";
 import { statelessSessions } from "@keystone-6/core/session";
+import { withMcpBearerSessions } from "./mcp-oauth/session";
 import { extendGraphqlSchema } from "./mutations";
 import { sendPasswordResetEmail } from "./lib/mail";
 import { permissions } from "./access";
@@ -161,7 +162,8 @@ const authedConfig = withAuth(
       isAccessAllowed: ({ session }) => permissions.canAccessDashboard({ session }),
       basePath,
     },
-    session: statelessSessions(sessionConfig),
+    // MCP OAuth bearer tokens resolve to the approving user; everything else is unchanged.
+    session: withMcpBearerSessions(statelessSessions(sessionConfig)),
     graphql: {
       extendGraphqlSchema,
     },
