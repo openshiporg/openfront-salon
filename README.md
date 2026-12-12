@@ -1,4 +1,4 @@
-![openfront-salon](.github/logo.svg)
+![openfront-salon](https://github.com/user-attachments/assets/f2be3727-9af8-42e0-9308-ee5a980774f5)
 
 ![Openfront Salon](https://openship.org/og/openfront-salon.png)
 
