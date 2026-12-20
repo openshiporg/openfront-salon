@@ -107,7 +107,14 @@ export const getServicesGroupedByCategory = cache(async function (): Promise<Ser
   const GET_SERVICES_BY_CATEGORY = gql`
     ${SERVICE_FIELDS}
     query GetServicesByCategory {
-      serviceCategories(take: 20, orderBy: { name: asc }) {
+      serviceCategories(
+        where: {
+          isVisible: { equals: true }
+          services: { some: { status: { equals: active }, requiresConsultation: { equals: false }, requiresPatchTest: { equals: false } } }
+        }
+        take: 20
+        orderBy: { name: asc }
+      ) {
         id
         name
         description
