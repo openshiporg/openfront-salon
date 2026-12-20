@@ -60,10 +60,10 @@ export async function findNextOpenings(queries: OpeningQuery[], horizon = 14): P
 }
 
 /** Open slots for each given day; a day that couldn't be read is null. */
-export async function getDaysSlots(query: Omit<OpeningQuery, "today">, days: string[]): Promise<Record<string, BookingSlot[]>> {
+export async function getDaysSlots(query: Omit<OpeningQuery, "today">, days: string[]): Promise<Record<string, BookingSlot[] | null>> {
   const works = query.workDays?.length ? new Set(query.workDays) : null
   const week = days.slice(0, 7)
   const reads = await inBatches(week, (date) => works && !works.has(weekday(date)) ? Promise.resolve([] as BookingSlot[]) : readDay(query, date))
   if (reads.every((slots) => slots === null)) throw new Error("Availability could not be checked.")
-  return Object.fromEntries(week.map((date, index) => [date, reads[index] || []]))
+  return Object.fromEntries(week.map((date, index) => [date, reads[index]]))
 }

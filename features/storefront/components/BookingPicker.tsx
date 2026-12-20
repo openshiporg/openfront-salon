@@ -44,32 +44,36 @@ export function BookingPicker({
   const [stylistId, setStylistId] = useState(stylists[0]?.id ?? null)
   const stylist = stylists.find((item) => item.id === stylistId) ?? null
   const [week, setWeek] = useState(0)
-  const [day, setDay] = useState<string | null>(null)
+  const [chosenDay, setDay] = useState<string | null>(null)
   const [open, setOpen] = useState(true)
-  const [read, setRead] = useState<WeekDays>({})
 
   const weekStart = addDaysKey(today, week * 7)
   const days = useMemo(() => Array.from({ length: 7 }, (_, index) => addDaysKey(weekStart, index)), [weekStart])
 
   const wide = useWide()
+  // Bind results to this request, not just a date shared by multiple stylists.
+  const request = useMemo(() => stylist && wide ? {
+    query: { stylistId: stylist.id, serviceId: stylist.serviceId, duration: stylist.duration, locationId, workDays: stylist.workDays },
+    days,
+  } : null, [stylist, days, locationId, wide])
+  const [response, setResponse] = useState<{ request: typeof request; read: WeekDays } | null>(null)
   useEffect(() => {
-    if (!stylist || !wide) return
+    if (!request) return
     let cancelled = false
-    setRead({})
-    getDaysSlots({ stylistId: stylist.id, serviceId: stylist.serviceId, duration: stylist.duration, locationId, workDays: stylist.workDays }, days)
-      .catch(() => Object.fromEntries(days.map((date) => [date, null])) as Record<string, BookingSlot[] | null>)
-      .then((result) => {
-        if (cancelled) return
-        setRead(result)
-        setDay((current) => current && result[current]?.length ? current : days.find((date) => result[date]?.length) ?? null)
+    getDaysSlots(request.query, request.days)
+      .catch(() => Object.fromEntries(request.days.map((date) => [date, null])) as WeekDays)
+      .then((read) => {
+        if (!cancelled) setResponse({ request, read })
       })
     return () => { cancelled = true }
-  }, [stylist, days, locationId, wide])
+  }, [request])
 
   if (!stylist) return null
 
+  const read: WeekDays = response && response.request === request ? response.read : {}
   const settled = days.every((date) => read[date] !== undefined)
-  const failed = settled && days.every((date) => read[date] === null)
+  const incomplete = days.some((date) => read[date] === null)
+  const day = chosenDay && read[chosenDay]?.length ? chosenDay : days.find((date) => read[date]?.length) ?? null
   const slots = day ? read[day] || [] : []
   const chooseStylist = (next: PickerStylist) => {
     if (next.id === stylist.id) return
@@ -116,21 +120,22 @@ export function BookingPicker({
                 const value = read[date]
                 const count = value === undefined ? null : value?.length ?? 0
                 return (
-                  <button key={date} type="button" className="sf-day" aria-pressed={date === day} disabled={count === 0} onClick={() => setDay(date)} aria-label={`${weekdayShort(date)} ${dayNumber(date)}${count === 0 ? ", no times" : count ? `, ${count} times` : ""}`}>
+                  <button key={date} type="button" className="sf-day" aria-pressed={date === day} disabled={!count} onClick={() => setDay(date)} aria-label={`${weekdayShort(date)} ${dayNumber(date)}${value === null ? ", times unavailable" : count === 0 ? ", no times" : count ? `, ${count} times` : ""}`}>
                     {dayNumber(date)}
                   </button>
                 )
               })}
             </div>
             <div className="mt-3.5 min-h-[5.5rem]">
-              {!day && !settled ? (
+              {!settled ? (
                 <p role="status" className="text-[length:var(--sf-text-md)] text-[var(--sf-ink-3)]">Checking times…</p>
-              ) : failed ? (
+              ) : !day && incomplete ? (
                 <p role="alert" className="text-[length:var(--sf-text-md)] text-[var(--sf-ink-3)]">Times couldn&apos;t be loaded. <Link href={handoff()} className="sf-link">Book online</Link></p>
               ) : !day || slots.length === 0 ? (
-                <p className="text-[length:var(--sf-text-md)] text-[var(--sf-ink-3)]">No open times this week. <button type="button" className="sf-link" onClick={() => { setWeek((value) => value + 1); setDay(null) }}>Next week</button></p>
+                <p className="text-[length:var(--sf-text-md)] text-[var(--sf-ink-3)]">No open times this week.{week < 12 && <> <button type="button" className="sf-link" onClick={() => { setWeek((value) => value + 1); setDay(null) }}>Next week</button></>}</p>
               ) : (
                 <>
+                  {incomplete && <p role="status">Some days couldn&apos;t be checked.</p>}
                   <Link href={handoff()} className="sf-tap text-[length:var(--sf-text-md)] text-[var(--sf-sage-ink)] no-underline hover:underline">
                     {slots.length} {slots.length === 1 ? "time" : "times"} available
                   </Link>
