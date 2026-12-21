@@ -78,7 +78,7 @@ const STYLIST_FRAGMENT = gql`
 /**
  * Get all active stylists
  */
-export const getAllStylists = cache(async function (): Promise<Stylist[]> {
+export const getStylistDirectory = cache(async function (): Promise<Stylist[] | null> {
   const GET_ALL_STYLISTS = gql`
     ${STYLIST_FRAGMENT}
     query GetAllStorefrontStylists {
@@ -90,17 +90,19 @@ export const getAllStylists = cache(async function (): Promise<Stylist[]> {
 
   try {
     const data = await salonClient.request<{ storefrontStylists: Stylist[] }>(GET_ALL_STYLISTS)
-    return data.storefrontStylists
-  } catch (error) {
-    console.error("Error fetching all stylists:", error)
-    return []
+    return Array.isArray(data.storefrontStylists) ? data.storefrontStylists : null
+  } catch {
+    return null
   }
 })
 
-/**
- * Get a single stylist by ID
- */
-export const getStylistById = cache(async function (id: string): Promise<Stylist | null> {
+// Existing consumers use an empty list on failure; only the directory distinguishes it.
+export const getAllStylists = cache(async function (): Promise<Stylist[]> {
+  return (await getStylistDirectory()) ?? []
+})
+
+/** Only a successful null response means the profile does not exist. */
+export const getStylistProfile = cache(async function (id: string): Promise<Stylist | null | undefined> {
   const GET_STYLIST_BY_ID = gql`
     ${STYLIST_FRAGMENT}
     query GetStorefrontStylist($id: ID!) {
@@ -113,10 +115,13 @@ export const getStylistById = cache(async function (id: string): Promise<Stylist
   try {
     const data = await salonClient.request<{ storefrontStylist: Stylist | null }>(GET_STYLIST_BY_ID, { id })
     return data.storefrontStylist
-  } catch (error) {
-    console.error("Error fetching stylist by id:", error)
-    return null
+  } catch {
+    return undefined
   }
+})
+
+export const getStylistById = cache(async function (id: string): Promise<Stylist | null> {
+  return (await getStylistProfile(id)) ?? null
 })
 
 /**

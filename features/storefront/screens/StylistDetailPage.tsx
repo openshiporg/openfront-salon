@@ -3,7 +3,7 @@ import { stylistTitle } from "../components/StylistCard"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ArrowLeft, ArrowRight } from "lucide-react"
-import { getStylistById } from "../lib/data/stylists"
+import { getStylistProfile } from "../lib/data/stylists"
 import { getTierDisplayName } from "../lib/utils/stylist-helpers"
 import { StylistPortrait, WeekStrip, serviceCategoryIndex, stylistBand } from "../components/StylistCard"
 import { getAllServices, getCategoryBands } from "../lib/data/services"
@@ -14,14 +14,27 @@ interface StylistDetailPageProps {
 }
 
 export async function generateMetadata({ params }: StylistDetailPageProps): Promise<Metadata> {
-  const stylist = await getStylistById((await params).id)
+  const stylist = await getStylistProfile((await params).id)
+  if (stylist === undefined) return { title: await storefrontTitle("Stylist unavailable") }
   if (!stylist) return { title: await storefrontTitle("Page not found"), description: "Page not found" }
   return { title: await storefrontTitle(stylist.user?.name || "Stylist"), description: stylist.bio || undefined }
 }
 
 export async function StylistDetailPage({ params }: StylistDetailPageProps) {
   const { id } = await params
-  const [stylist, bands, catalog] = await Promise.all([getStylistById(id), getCategoryBands(), getAllServices()])
+  const [stylist, bands, catalog] = await Promise.all([getStylistProfile(id), getCategoryBands(), getAllServices()])
+
+  if (stylist === undefined) {
+    return (
+      <div className="sf-container sf-page-pad">
+        <h1 className="sf-display" role="alert">Stylist profile unavailable</h1>
+        <div className="sf-track">
+          <a className="sf-btn" href={`/team/${encodeURIComponent(id)}`}>Try again</a>
+          <Link className="sf-btn" href="/team">All stylists</Link>
+        </div>
+      </div>
+    )
+  }
 
   if (!stylist) {
     notFound()
