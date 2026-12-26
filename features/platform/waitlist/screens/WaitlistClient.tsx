@@ -112,7 +112,11 @@ export function WaitlistClient({ initialQueue }: { initialQueue: WaitlistQueue; 
   }
 
   const handleTransition = async (entry: WaitlistQueueEntry, action: 'notify' | 'remove') => {
-    if (action === 'remove' && !confirm('Remove this entry from the waitlist?')) return
+    if (action === 'remove') {
+      // A refresh can move rows under the pointer, so the prompt says whose row was clicked.
+      const details = [entry.guestPhone ? formatPhone(entry.guestPhone) : '', entry.service?.name || 'Any service', `Added ${formatTimeAgo(entry.createdAt).toLowerCase()}`]
+      if (!confirm(`Remove ${entry.client?.name || entry.guestName || 'Walk-in'} from the waitlist?\n\n${details.filter(Boolean).join(' · ')}`)) return
+    }
     setActionError(null)
     try {
       const result = await transitionWaitlistEntry(entry.id, action)
