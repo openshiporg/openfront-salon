@@ -79,6 +79,30 @@ export function WaitlistClient({ initialQueue }: { initialQueue: WaitlistQueue; 
     return () => clearInterval(interval)
   }, [refresh])
 
+  // Keyboard focus is dropped when its button or row leaves the list. Put it back on that client, or the nearest one still
+  // waiting. The row takes it, not a button, so pressing Enter again does nothing.
+  const focusedEntry = useRef<string | null>(null)
+  const order = useRef<string[]>([])
+  useEffect(() => {
+    const before = order.current
+    if (queue.status === 'ok') order.current = queue.entries.map((entry) => entry.id)
+    const lost = focusedEntry.current
+    if (!lost) return
+    const active = document.activeElement
+    if (active && active !== document.body) {
+      if (queue.status === 'ok' && !active.closest('tbody')) focusedEntry.current = null
+      return
+    }
+    if (queue.status === 'error') {
+      document.getElementById('waitlist-retry')?.focus()
+      return
+    }
+    const at = before.indexOf(lost)
+    const next = [lost, ...before.slice(at + 1), ...before.slice(0, Math.max(at, 0)).reverse()].find((id) => order.current.includes(id))
+    if (!next) focusedEntry.current = null
+    document.getElementById(next ? `waitlist-${next}` : 'wait-order')?.focus()
+  }, [queue])
+
   const handleAddEntry = async () => {
     if (!newEntry.clientName.trim() || !newEntry.serviceId) {
       setJoinError('Client name and service are required.')
@@ -161,7 +185,7 @@ export function WaitlistClient({ initialQueue }: { initialQueue: WaitlistQueue; 
           <h2 className="text-base font-semibold">Waitlist unavailable</h2>
           <p className="mt-1.5 text-sm opacity-90">{queue.message}</p>
           <div className="mt-4">
-            <button type="button" onClick={refresh} disabled={refreshing} className={pillClass('primary')}><RefreshCw />{refreshing ? 'Retrying…' : 'Retry'}</button>
+            <button id="waitlist-retry" type="button" onClick={refresh} disabled={refreshing} className={pillClass('primary')}><RefreshCw />{refreshing ? 'Retrying…' : 'Retry'}</button>
           </div>
         </section>
       </div>
@@ -239,7 +263,7 @@ export function WaitlistClient({ initialQueue }: { initialQueue: WaitlistQueue; 
       )}
 
       <section aria-labelledby="wait-order" className="grid gap-2">
-        <h2 id="wait-order" className="text-sm font-semibold">Wait order</h2>
+        <h2 id="wait-order" tabIndex={-1} className="text-sm font-semibold">Wait order</h2>
         <div className="min-w-0 relative overflow-x-auto rounded-[6px] border bg-background">
           <table className={tableClass} aria-labelledby="wait-order">
             <thead>
@@ -258,7 +282,15 @@ export function WaitlistClient({ initialQueue }: { initialQueue: WaitlistQueue; 
               ) : entries.map((entry, index) => {
                 const preference = [entry.preferredTimeRange ? labelize(entry.preferredTimeRange) : null, entry.preferredStylists.length ? `Prefers ${entry.preferredStylists.map((s) => s.user?.name || 'Stylist').join(', ')}` : null].filter(Boolean).join(' · ')
                 return (
-                  <tr key={entry.id} className="hover:bg-muted/20">
+                  <tr
+                    key={entry.id}
+                    id={`waitlist-${entry.id}`}
+                    tabIndex={-1}
+                    onFocus={() => { focusedEntry.current = entry.id }}
+                    // Switching windows also blurs, but leaves the element active.
+                    onBlur={(event) => { if (document.activeElement !== event.target) focusedEntry.current = null }}
+                    className="hover:bg-muted/20 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                  >
                     <td className={`${tdClass} text-right font-semibold tabular-nums`}>{index + 1}</td>
                     <td className={tdClass}>
                       <span className="font-medium">{entry.client?.name || entry.guestName || 'Walk-in'}</span>
