@@ -129,6 +129,17 @@ export function WaitlistClient({ initialQueue }: { initialQueue: WaitlistQueue; 
   }
 
   const handleConvertToAppointment = (entry: WaitlistQueueEntry) => {
+    // Booking loads another page, and what is typed in Add walk-in exists only on this one. It is not stored: it is a client's contact details.
+    if ((Object.keys(EMPTY_ENTRY) as (keyof typeof EMPTY_ENTRY)[]).some((field) => newEntry[field].trim() !== EMPTY_ENTRY[field])) {
+      const name = newEntry.clientName.trim() || 'the new walk-in'
+      if (!confirm(submitting
+        ? `${name} is still being added to the waitlist. Leave before it is confirmed?`
+        : `Leave without adding ${name} to the waitlist?\n\nThe details typed in Add walk-in will be lost.`)) {
+        // On a phone the form can be closed with the draft still in it.
+        setFormOpen(true)
+        return
+      }
+    }
     const params = new URLSearchParams()
     if (entry.service?.id) params.set('service', entry.service.id)
     if (entry.preferredStylists?.[0]?.id) params.set('stylist', entry.preferredStylists[0].id)
