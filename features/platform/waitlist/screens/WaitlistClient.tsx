@@ -46,6 +46,8 @@ function formatTimeAgo(dateString: string): string {
 
 export function WaitlistClient({ initialQueue }: { initialQueue: WaitlistQueue; icon?: ReactNode }) {
   const [queue, setQueue] = useState<WaitlistQueue>(initialQueue)
+  // The services and stylists last loaded, so Add walk-in stays put with its draft when a refresh fails.
+  const [loaded, setLoaded] = useState(initialQueue.status === 'ok' ? initialQueue : null)
   const [refreshing, setRefreshing] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
   const [joinError, setJoinError] = useState<string | null>(null)
@@ -71,6 +73,7 @@ export function WaitlistClient({ initialQueue }: { initialQueue: WaitlistQueue; 
     if (request < settled.current) return
     settled.current = request
     setQueue(next)
+    if (next.status === 'ok') setLoaded(next)
     if (request === started.current) setRefreshing(false)
   }, [])
 
@@ -177,22 +180,10 @@ export function WaitlistClient({ initialQueue }: { initialQueue: WaitlistQueue; 
     window.location.href = `/dashboard/platform/appointments/new?${params.toString()}`
   }
 
-  if (queue.status === 'error') {
-    return (
-      <div className="grid gap-6">
-        <WaitlistHeader />
-        <section role="alert" className="rounded-[6px] border border-amber-300 bg-amber-50 p-5 text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
-          <h2 className="text-base font-semibold">Waitlist unavailable</h2>
-          <p className="mt-1.5 text-sm opacity-90">{queue.message}</p>
-          <div className="mt-4">
-            <button id="waitlist-retry" type="button" onClick={refresh} disabled={refreshing} className={pillClass('primary')}><RefreshCw />{refreshing ? 'Retrying…' : 'Retry'}</button>
-          </div>
-        </section>
-      </div>
-    )
-  }
-
-  const { entries, total, truncated, services, servicesTruncated, stylists, stylistsTruncated } = queue
+  const unavailable = queue.status === 'error'
+  const actionAlert = actionError ? <p role="alert" className="text-sm text-destructive">{actionError}</p> : null
+  // An old list is never shown as the current one: clients may have been booked or removed since.
+  const { entries, total, truncated } = queue.status === 'ok' ? queue : { entries: [], total: 0, truncated: false }
 
   const notified = entries.filter((entry) => entry.notifiedAt).length
   const waiting = truncated ? undefined : Math.max(0, total - notified)
@@ -204,16 +195,27 @@ export function WaitlistClient({ initialQueue }: { initialQueue: WaitlistQueue; 
         waiting={waiting}
         meta={entries.length && !truncated ? <span>{notified} notified{longestWaiting ? <> · longest wait <RelativeTime format={() => formatTimeAgo(longestWaiting.createdAt).replace(' ago', '')} /></> : ''}</span> : null}
         actions={<>
-          <button type="button" onClick={refresh} disabled={refreshing} className={pillClass('quiet')}>
+          {!unavailable ? <button type="button" onClick={refresh} disabled={refreshing} className={pillClass('quiet')}>
             <RefreshCw className={refreshing ? 'animate-spin' : ''} />{refreshing ? 'Refreshing…' : 'Refresh'}
-          </button>
-          <button type="button" aria-expanded={formOpen} aria-controls="add-walk-in" onClick={() => setFormOpen((open) => !open)} className={`${pillClass(formOpen ? 'raised' : 'primary')} md:hidden`}>
+          </button> : null}
+          {loaded ? <button type="button" aria-expanded={formOpen} aria-controls="add-walk-in" onClick={() => setFormOpen((open) => !open)} className={`${pillClass(formOpen ? 'raised' : 'primary')} md:hidden`}>
             {formOpen ? <X /> : <Plus />}{formOpen ? 'Close' : 'Add walk-in'}
-          </button>
+          </button> : null}
         </>}
       />
 
-      <section id="add-walk-in" aria-labelledby="add-walk-in-title" className={`${formOpen ? 'block' : 'hidden'} min-w-0 overflow-hidden rounded-[6px] border bg-background md:block`}>
+      {queue.status === 'error' ? (
+        <section role="alert" className="rounded-[6px] border border-amber-300 bg-amber-50 p-5 text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
+          <h2 className="text-base font-semibold">Waitlist unavailable</h2>
+          <p className="mt-1.5 text-sm opacity-90">{queue.message}</p>
+          <div className="mt-4">
+            <button id="waitlist-retry" type="button" onClick={refresh} disabled={refreshing} className={pillClass('primary')}><RefreshCw />{refreshing ? 'Retrying…' : 'Retry'}</button>
+          </div>
+        </section>
+      ) : null}
+      {unavailable ? actionAlert : null}
+
+      {loaded ? <section id="add-walk-in" aria-labelledby="add-walk-in-title" className={`${formOpen ? 'block' : 'hidden'} min-w-0 overflow-hidden rounded-[6px] border bg-background md:block`}>
         <div className="flex min-h-10 items-center border-b bg-muted/30 px-4 py-1.5"><h2 id="add-walk-in-title" className="text-[13px] font-semibold">Add walk-in</h2></div>
         <form onSubmit={(event) => { event.preventDefault(); void handleAddEntry() }} className="grid gap-3 p-4">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -226,16 +228,16 @@ export function WaitlistClient({ initialQueue }: { initialQueue: WaitlistQueue; 
             <label className={fieldLabelClass}>Service
               <select required value={newEntry.serviceId} onChange={(e) => setNewEntry({ ...newEntry, serviceId: e.target.value })} className={inputClass}>
                 <option value="">Select service</option>
-                {services.map((service) => <option key={service.id} value={service.id}>{service.name}{service.baseDuration ? ` (${service.baseDuration} min)` : ''}</option>)}
+                {loaded.services.map((service) => <option key={service.id} value={service.id}>{service.name}{service.baseDuration ? ` (${service.baseDuration} min)` : ''}</option>)}
               </select>
-              {servicesTruncated ? <span className="font-normal">First {services.length} active services</span> : null}
+              {loaded.servicesTruncated ? <span className="font-normal">First {loaded.services.length} active services</span> : null}
             </label>
             <label className={fieldLabelClass}>Preferred stylist
               <select value={newEntry.stylistId} onChange={(e) => setNewEntry({ ...newEntry, stylistId: e.target.value })} className={inputClass}>
                 <option value={ANY}>Any available</option>
-                {stylists.map((stylist) => <option key={stylist.id} value={stylist.id}>{stylist.name}{stylist.tier ? ` (${labelize(stylist.tier)})` : ''}</option>)}
+                {loaded.stylists.map((stylist) => <option key={stylist.id} value={stylist.id}>{stylist.name}{stylist.tier ? ` (${labelize(stylist.tier)})` : ''}</option>)}
               </select>
-              {stylistsTruncated ? <span className="font-normal">First {stylists.length} active stylists</span> : null}
+              {loaded.stylistsTruncated ? <span className="font-normal">First {loaded.stylists.length} active stylists</span> : null}
             </label>
             <label className={fieldLabelClass}>Preferred time
               <select value={newEntry.preferredTimeRange} onChange={(e) => setNewEntry({ ...newEntry, preferredTimeRange: e.target.value })} className={inputClass}>
@@ -250,11 +252,12 @@ export function WaitlistClient({ initialQueue }: { initialQueue: WaitlistQueue; 
             <textarea value={newEntry.notes} onChange={(e) => setNewEntry({ ...newEntry, notes: e.target.value })} rows={2} className={`${textareaClass} min-h-0`} />
           </label>
           <div className="flex flex-wrap items-center gap-3">
-            <button type="submit" disabled={submitting} className={pillClass('primary')}><Plus />{submitting ? 'Adding…' : 'Add to waitlist'}</button>
+            {/* Without the list, staff could not see that a client was already added. */}
+            <button type="submit" disabled={submitting || unavailable} className={pillClass('primary')}><Plus />{submitting ? 'Adding…' : 'Add to waitlist'}</button>
             {joinError ? <p role="alert" className="text-sm text-destructive">{joinError}</p> : null}
           </div>
         </form>
-      </section>
+      </section> : null}
 
       {truncated && (
         <p role="status" className="text-sm text-muted-foreground">
@@ -262,7 +265,7 @@ export function WaitlistClient({ initialQueue }: { initialQueue: WaitlistQueue; 
         </p>
       )}
 
-      <section aria-labelledby="wait-order" className="grid gap-2">
+      {!unavailable ? <section aria-labelledby="wait-order" className="grid gap-2">
         <h2 id="wait-order" tabIndex={-1} className="text-sm font-semibold">Wait order</h2>
         <div className="min-w-0 relative overflow-x-auto rounded-[6px] border bg-background">
           <table className={tableClass} aria-labelledby="wait-order">
@@ -320,8 +323,8 @@ export function WaitlistClient({ initialQueue }: { initialQueue: WaitlistQueue; 
             </tbody>
           </table>
         </div>
-        {actionError ? <p role="alert" className="text-sm text-destructive">{actionError}</p> : null}
-      </section>
+        {actionAlert}
+      </section> : null}
     </div>
   )
 }
