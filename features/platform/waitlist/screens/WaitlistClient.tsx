@@ -1,7 +1,8 @@
 'use client'
 import { RelativeTime } from '@/features/dashboard/components/RelativeTime';
 
-import React, { useCallback, useEffect, useState, type ReactNode } from 'react'
+import React, { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { WAITLIST_LOAD_ERROR } from '../lib/queue-integrity'
 import {
   Plus,
   Bell,
@@ -54,13 +55,23 @@ export function WaitlistClient({ initialQueue }: { initialQueue: WaitlistQueue; 
   // Kept until the server confirms, so a retry replays the same join request.
   const [joinKey, setJoinKey] = useState<string | null>(null)
 
+  // Polls and manual or post-action refreshes can finish out of order.
+  const started = useRef(0)
+  const settled = useRef(0)
   const refresh = useCallback(async () => {
+    const request = ++started.current
     setRefreshing(true)
+    let next: WaitlistQueue
     try {
-      setQueue(await getWaitlistQueue())
-    } finally {
-      setRefreshing(false)
+      next = await getWaitlistQueue()
+    } catch {
+      next = { status: 'error', message: WAITLIST_LOAD_ERROR }
     }
+    // Accept a slow read until a newer one settles, even if another poll has started.
+    if (request < settled.current) return
+    settled.current = request
+    setQueue(next)
+    if (request === started.current) setRefreshing(false)
   }, [])
 
   useEffect(() => {
@@ -140,14 +151,14 @@ export function WaitlistClient({ initialQueue }: { initialQueue: WaitlistQueue; 
   const { entries, total, truncated, services, servicesTruncated, stylists, stylistsTruncated } = queue
 
   const notified = entries.filter((entry) => entry.notifiedAt).length
-  const waiting = Math.max(0, total - notified)
+  const waiting = truncated ? undefined : Math.max(0, total - notified)
   const longestWaiting = entries.find((entry) => entry.status !== 'notified')
 
   return (
     <div className="grid gap-5">
       <WaitlistHeader
         waiting={waiting}
-        meta={entries.length ? <span>{notified} notified{longestWaiting ? <> · longest wait <RelativeTime format={() => formatTimeAgo(longestWaiting.createdAt).replace(' ago', '')} /></> : ''}</span> : null}
+        meta={entries.length && !truncated ? <span>{notified} notified{longestWaiting ? <> · longest wait <RelativeTime format={() => formatTimeAgo(longestWaiting.createdAt).replace(' ago', '')} /></> : ''}</span> : null}
         actions={<>
           <button type="button" onClick={refresh} disabled={refreshing} className={pillClass('quiet')}>
             <RefreshCw className={refreshing ? 'animate-spin' : ''} />{refreshing ? 'Refreshing…' : 'Refresh'}
