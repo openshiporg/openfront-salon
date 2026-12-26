@@ -114,8 +114,13 @@ export function WaitlistClient({ initialQueue }: { initialQueue: WaitlistQueue; 
   const handleTransition = async (entry: WaitlistQueueEntry, action: 'notify' | 'remove') => {
     if (action === 'remove' && !confirm('Remove this entry from the waitlist?')) return
     setActionError(null)
-    const result = await transitionWaitlistEntry(entry.id, action)
-    if (!result.success) setActionError(result.error)
+    try {
+      const result = await transitionWaitlistEntry(entry.id, action)
+      if (!result.success) setActionError(result.error)
+    } catch {
+      // A dropped connection doesn't say whether the change was saved; the refresh below shows what was.
+      setActionError(`The update for ${entry.client?.name || entry.guestName || 'this walk-in'} could not be confirmed. Check the list before trying again.`)
+    }
     await refresh()
   }
 

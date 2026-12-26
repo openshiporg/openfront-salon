@@ -12,10 +12,10 @@ function load(fileName, ports) {
   })
   assert.deepEqual(diagnostics, [])
   const out = {}
-  Function('exports', 'require', 'setInterval', outputText)(out, id => {
+  Function('exports', 'require', 'setInterval', 'confirm', outputText)(out, id => {
     assert.ok(Object.hasOwn(ports, id), id)
     return ports[id]
-  }, ports.interval)
+  }, ports.interval, () => true)
   return out
 }
 const integrity = load('features/platform/waitlist/lib/queue-integrity.ts', {})
@@ -29,7 +29,7 @@ function queue(names, total = names.length) {
 // Keep hook state across renders and drive the real poll callback without a clock.
 function mount(initialQueue) {
   let index, poll
-  const slots = [], reads = []
+  const slots = [], reads = [], updates = []
   const empty = () => null
   const hooks = {
     useState(value) {
@@ -47,14 +47,24 @@ function mount(initialQueue) {
     'lucide-react': { Plus: empty, Bell: empty, CalendarPlus: empty, X: empty, RefreshCw: empty },
     '@/features/dashboard/components/RelativeTime': { RelativeTime: empty }, '@/features/lib/phone': {},
     '../../components/pill': { pillClass: () => '' }, '../lib/queue-integrity': integrity,
-    '../actions/waitlist': { getWaitlistQueue: () => new Promise((resolve, reject) => reads.push({ resolve, reject })) },
+    '../actions/waitlist': { getWaitlistQueue: () => new Promise((resolve, reject) => reads.push({ resolve, reject })),
+      transitionWaitlistEntry: (id, action) => new Promise((resolve, reject) => updates.push({ id, action, resolve, reject })) },
   })
   function html() {
     index = 0
     return renderToStaticMarkup(WaitlistClient({ initialQueue }))
   }
+  function click(label) {
+    index = 0
+    const find = node => Array.isArray(node) ? node.map(find).find(Boolean)
+      : !node?.props ? undefined
+      : node.type === 'button' && (node.props['aria-label'] === label || [node.props.children].flat().includes(label)) ? node
+      : find(node.props.children)
+    const done = find(WaitlistClient({ initialQueue })).props.onClick()
+    return { ...updates.at(-1), done }
+  }
   html()
-  return { html, refresh() { const done = poll(); return { ...reads.at(-1), done } } }
+  return { html, reads, click, refresh() { const done = poll(); return { ...reads.at(-1), done } } }
 }
 
 test('a dropped poll never reports a confirmed empty list, and a later read recovers', async () => {
@@ -102,4 +112,40 @@ test('a capped queue does not count unseen entries as waiting', () => {
   assert.match(page.html(), /100 longest-waiting of 120 active entries/)
   assert.doesNotMatch(page.html(), /120 waiting/)
   assert.match(mount(queue(['Alex'])).html(), /1 waiting/)
+})
+
+const settle = () => new Promise(resolve => setImmediate(resolve))
+for (const [label, action] of [['Mark notified', 'notify'], ['Remove from waitlist', 'remove']]) {
+  test(`${label}: a dropped connection names the client and rereads the list`, async () => {
+    const page = mount(queue(['Dana', 'Alex']))
+    const update = page.click(label)
+    assert.deepEqual([update.id, update.action], ['0', action])
+    update.reject(new Error('private transport error'))
+    await Promise.race([update.done.catch(() => {}), settle()])
+    assert.match(page.html(), /role="alert"[^>]*>The update for Dana could not be confirmed/)
+    assert.doesNotMatch(page.html(), /private transport error/)
+    assert.equal(page.reads.length, 1)
+    page.reads[0].resolve(queue(['Alex']))
+    await update.done
+    assert.doesNotMatch(page.html(), /Dana<\/span>/)
+
+    const retry = page.click(label)
+    assert.doesNotMatch(page.html(), /could not be confirmed/)
+    retry.resolve({ success: true })
+    await settle()
+    page.reads[1].resolve(queue([]))
+    await retry.done
+    assert.match(page.html(), /No one waiting/)
+    assert.doesNotMatch(page.html(), /could not be confirmed/)
+  })
+}
+
+test('a refused update keeps its own reason and rereads the list', async () => {
+  const page = mount(queue(['Dana']))
+  const update = page.click('Mark notified')
+  update.resolve({ success: false, error: 'Already booked.' })
+  await settle()
+  page.reads[0].resolve(queue(['Dana']))
+  await update.done
+  assert.match(page.html(), /role="alert"[^>]*>Already booked\./)
 })
