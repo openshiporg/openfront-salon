@@ -132,11 +132,22 @@ export function WaitlistClient({ initialQueue }: { initialQueue: WaitlistQueue; 
       setNewEntry(EMPTY_ENTRY)
       setJoinKey(null)
       setFormOpen(false)
-      await refresh()
+    } catch {
+      setJoinError('Connection interrupted. The walk-in may have been added. Add again without changes to check; it will not create a duplicate.')
+      return
     } finally {
+      // Before the list is reread, so the next walk-in can be typed straight away.
       setSubmitting(false)
     }
+    await refresh()
   }
+
+  // Locking the form drops keyboard focus; give it back once the save settles.
+  const lastField = useRef<HTMLElement | null>(null)
+  useEffect(() => {
+    if (submitting || !lastField.current) return
+    if (document.activeElement === document.body) lastField.current.focus()
+  }, [submitting])
 
   const handleTransition = async (entry: WaitlistQueueEntry, action: 'notify' | 'remove') => {
     if (action === 'remove') {
@@ -217,7 +228,9 @@ export function WaitlistClient({ initialQueue }: { initialQueue: WaitlistQueue; 
 
       {loaded ? <section id="add-walk-in" aria-labelledby="add-walk-in-title" className={`${formOpen ? 'block' : 'hidden'} min-w-0 overflow-hidden rounded-[6px] border bg-background md:block`}>
         <div className="flex min-h-10 items-center border-b bg-muted/30 px-4 py-1.5"><h2 id="add-walk-in-title" className="text-[13px] font-semibold">Add walk-in</h2></div>
-        <form onSubmit={(event) => { event.preventDefault(); void handleAddEntry() }} className="grid gap-3 p-4">
+        <form onSubmit={(event) => { event.preventDefault(); void handleAddEntry() }} className="p-4">
+          {/* Locked while saving: a success clears these fields, and a retry needs exactly what was sent. */}
+          <fieldset disabled={submitting} onFocus={(event) => { lastField.current = event.target }} className="grid min-w-0 gap-3">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <label className={fieldLabelClass}>Client name
               <input required value={newEntry.clientName} onChange={(e) => setNewEntry({ ...newEntry, clientName: e.target.value })} className={inputClass} autoComplete="off" />
@@ -256,6 +269,7 @@ export function WaitlistClient({ initialQueue }: { initialQueue: WaitlistQueue; 
             <button type="submit" disabled={submitting || unavailable} className={pillClass('primary')}><Plus />{submitting ? 'Adding…' : 'Add to waitlist'}</button>
             {joinError ? <p role="alert" className="text-sm text-destructive">{joinError}</p> : null}
           </div>
+          </fieldset>
         </form>
       </section> : null}
 
